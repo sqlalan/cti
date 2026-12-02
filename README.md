@@ -11,6 +11,16 @@ A CTI mantém sua carteira de clientes em planilhas preenchidas à mão, e por i
 
 O CTI Insights recebe a planilha, padroniza e valida os dados, grava tudo num banco PostgreSQL, calcula estatísticas e mostra os resultados em dashboards.
 
+### Sistema no ar
+
+| Parte | Endereço |
+|---|---|
+| Site (Vercel) | https://synthetix-cti.vercel.app |
+| API Java (Azure) | https://cti-api-fvd5gwgxcwczfqgn.brazilsouth-01.azurewebsites.net/api/health |
+| ETL Python (Azure) | https://cti-python-cygxedekbfb3h8dd.brazilsouth-01.azurewebsites.net/docs |
+
+No primeiro acesso depois de um tempo parado, a API pode levar alguns segundos para responder.
+
 ## Como as partes se conectam
 
 ```
@@ -177,7 +187,7 @@ uvicorn api:app --port 8000                # confira http://localhost:8000/saude
 
 Relatório em arquivos, sem banco: `python relatorio.py` lê `amostras/lote_exemplo.json` e gera em `output/` o `indicadores.json` (com os testes de Shapiro-Wilk e qui-quadrado), o `insights.json` e os 4 gráficos (linha, dispersão, histograma e boxplot).
 
-Sem o Python no ar, nada é gravado: a tela avisa que o processamento está indisponível e o motivo técnico ("Não foi possível falar com o serviço Python") fica no log do backend. Para testar só o Python, sem banco: `http://localhost:8000/docs` > `POST /testar` com o conteúdo de `amostras/clientes.json`. Para ver os lotes gravados sem abrir o DBeaver: `GET /lotes`.
+Sem o Python no ar, nada é gravado: a tela avisa que o processamento está indisponível e o motivo técnico ("Não foi possível falar com o serviço Python") fica no log do backend. Para testar só o Python, sem banco: `http://localhost:8000/docs` > `POST /testar` com o conteúdo de `amostras/clientes.json`. Para ver os lotes gravados sem abrir o DBeaver: `GET /lotes` (com `ETL_API_KEY` definida, envie o cabeçalho `X-ETL-Key`, igual ao `/etl`).
 
 **Banco com as tabelas antigas (`clientes`, `contratos`...):** rode [`database/migracao-01-nomes-das-tabelas.sql`](database/migracao-01-nomes-das-tabelas.sql) uma vez (no DBeaver) **antes** de subir o back-end novo. Ele renomeia `clientes`, `contratos`, `consultores` e `servicos` para os nomes que o `banco.py` usa, sem perder dados.
 
@@ -281,11 +291,11 @@ Os erros vêm no formato `{ "mensagem": "..." }`. Na validação vêm também `c
 
 ## Deploy
 
-Back-end no **Azure App Service** (Java 21), banco no **Azure Database for PostgreSQL** e front-end na **Vercel**.
+Java e Python em dois **Azure App Service** (Linux), banco no **Azure Database for PostgreSQL** e front-end na **Vercel**. Cada `git push` na `main` publica os dois serviços pelo GitHub Actions (`.github/workflows/`) e o site pela Vercel.
 
-1. **Back-end (Azure):** publique a pasta `backend/` e configure no App Service `DB_URL` (com `sslmode=require`), `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` e `CORS_ORIGINS` com o endereço da Vercel. Se usar o Python, defina também `ETL_URL` e `ETL_KEY`.
-2. **Teste:** abra `https://SEU-BACKEND.azurewebsites.net/api/health`; a resposta precisa ser `{"status":"ok"}`.
-3. **Front-end (Vercel):** importe o repositório com **Root Directory** `frontend` e defina `VITE_API_URL` com o endereço do back-end. O `frontend/vercel.json` já manda todas as rotas para o `index.html`, então recarregar `/dashboard` não dá 404.
+1. **Python (Azure, Python 3.12):** o workflow publica a pasta `analytics-python/`. Comando de inicialização: `python -m uvicorn api:app --host 0.0.0.0 --port 8000`. Variáveis: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSLMODE=require` e `ETL_API_KEY`. Teste: `/saude` responde `{"status":"ok"}`.
+2. **Java (Azure, Java SE 21):** o workflow gera o jar com `backend/pom.xml`. Variáveis: `DB_URL` (com `sslmode=require`), `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` (32+ caracteres), `CORS_ORIGINS` com o endereço da Vercel, `ETL_URL` (endereço do Python + `/etl`), `ETL_KEY` (igual ao `ETL_API_KEY`), `ADMIN_EMAIL` e `ADMIN_PASSWORD`. Teste: `/api/health` responde `{"status":"ok"}`.
+3. **Front-end (Vercel):** **Root Directory** `frontend` e `VITE_API_URL` com o endereço do Java terminado em `/api`. O `frontend/vercel.json` manda todas as rotas para o `index.html`, então recarregar `/dashboard` não dá 404.
 
 Senhas e chaves ficam só nas configurações do Azure e da Vercel, nunca no Git.
 

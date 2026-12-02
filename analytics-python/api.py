@@ -43,11 +43,15 @@ def saude() -> dict:                                                            
     return {"status": "ok"}                                                         # resposta simples
 
 
-@app.post("/etl")                                                                   # POST /etl: recebe as linhas, cria o lote, processa e grava no banco
-def etl(pedido: Pedido, x_etl_key: str | None = Header(default=None)) -> dict:      # x_etl_key: cabeçalho X-ETL-Key
+def _conferir_chave(x_etl_key: str | None) -> None:                                 # usada pelas rotas que mexem no banco (/etl e /lotes)
     chave = os.getenv("ETL_API_KEY", "").strip()                                    # chave combinada com o Spring (vazia = sem chave, só para estudo)
     if chave and x_etl_key != chave:                                                # há chave configurada e a enviada não confere?
         raise HTTPException(status_code=401, detail="Chave do ETL inválida.")       # recusa: 401 não autorizado
+
+
+@app.post("/etl")                                                                   # POST /etl: recebe as linhas, cria o lote, processa e grava no banco
+def etl(pedido: Pedido, x_etl_key: str | None = Header(default=None)) -> dict:      # x_etl_key: cabeçalho X-ETL-Key
+    _conferir_chave(x_etl_key)                                                      # sem a chave certa, ninguém grava no banco
     if not pedido.linhas:                                                           # veio vazio?
         raise HTTPException(status_code=422, detail="Nenhuma linha válida foi enviada.")  # 422: dados inválidos
     try:                                                                            # tente fazer isto...
@@ -65,7 +69,8 @@ def testar(linhas: list[dict[str, Any]]) -> dict:                               
 
 
 @app.get("/lotes")                                                                  # GET /lotes: lista os lotes gravados no banco (confere sem abrir o DBeaver)
-def listar_lotes():                                                                 # função que será executada
+def listar_lotes(x_etl_key: str | None = Header(default=None)):                     # pede a mesma chave do /etl: a lista mostra o nome das planilhas
+    _conferir_chave(x_etl_key)                                                      # sem a chave certa: 401
     with _engine_azure().connect() as conn:                                         # conecta no banco do .env (Neon ou Azure)
         sql = text("SELECT id, arquivo_nome, status FROM upload_lote")              # a consulta: quais lotes existem
         linhas = conn.execute(sql).mappings().all()                                 # executa e pega todas as linhas
