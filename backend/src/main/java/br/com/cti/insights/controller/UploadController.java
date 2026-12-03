@@ -23,10 +23,6 @@ public class UploadController {
 		this.service = service;
 	}
 
-	// POST /api/uploads/validadas?arquivo=dados.xlsx&recebidas=38&comAviso=2 com as linhas do Pinia no
-	// corpo, no formato do ClienteDTO. O Java revalida e chama o Python, que cria o lote e grava
-	// tudo. Responde com o lote ja processado (ou erro, se o Python nao respondeu).
-	// Sem @Valid aqui: o UploadService revalida na ordem da planilha (arquivo, colunas, linhas).
 	@PostMapping("/validadas")
 	public ResponseEntity<UploadLoteDTO> enviarValidadas(@RequestParam(required = false) String arquivo,
 			@RequestParam(required = false) Integer recebidas, @RequestParam(required = false) Integer comAviso,

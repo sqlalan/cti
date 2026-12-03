@@ -9,25 +9,18 @@ import { dashboardService, mensagemDeErro, uploadService } from '../services/api
 import { explicarLote } from '../dados/lote'
 import { useUploadStore } from '../stores/uploadStore'
 
-// Todos os lotes enviados (upload_lote) e, para os PROCESSADOS, o JSON que o
-// Python gravou em estatistica_lote. Dá para abrir um lote antigo e comparar
-// com o processado anterior.
-
 const LIMITE_EVOLUCAO = 12
 
-// carregando → pronto | vazio (nenhum lote) | erro
 const estado = ref('carregando')
 const erro = ref('')
-const historico = ref([]) // GET /api/uploads, do mais recente para o mais antigo
+const historico = ref([])
 
 const selecionadoId = ref(null)
 const estadoDetalhe = ref('carregando')
-const detalhe = ref(null) // { lote, est, anterior }
+const detalhe = ref(null)
 
 const evolucao = ref([])
 
-// O resultado de um lote processado não muda: cada um é buscado uma vez só,
-// mesmo aparecendo no detalhe, na comparação e na evolução.
 const cacheEstatisticas = new Map()
 function estatisticasDe(id) {
   if (!cacheEstatisticas.has(id)) {
@@ -62,7 +55,6 @@ onMounted(carregar)
 
 const posicaoSelecionada = computed(() => historico.value.findIndex((l) => l.id === selecionadoId.value))
 
-// O processado mais recente antes do selecionado: só lote com resultado compara.
 const loteAnterior = computed(() =>
   historico.value.slice(posicaoSelecionada.value + 1).find((l) => l.status === 'PROCESSADO') ?? null,
 )
@@ -77,7 +69,6 @@ async function selecionar(id) {
       lote.status === 'PROCESSADO' ? estatisticasDe(id) : null,
       anterior ? estatisticasDe(anterior.id) : null,
     ])
-    // Clique em outra linha no meio do caminho: esta resposta já não vale.
     if (selecionadoId.value !== id) return
     detalhe.value = { lote, est, anterior: anterior && { ...anterior, est: estAnterior } }
     estadoDetalhe.value = 'pronto'
@@ -88,7 +79,6 @@ async function selecionar(id) {
   }
 }
 
-// A evolução é um extra: se falhar, o resto do relatório continua de pé.
 async function carregarEvolucao() {
   const lotes = processados.value.slice(0, LIMITE_EVOLUCAO).reverse()
   if (lotes.length < 2) return
@@ -106,10 +96,6 @@ async function carregarEvolucao() {
     evolucao.value = []
   }
 }
-
-// ---------------------------------------------------------------------------
-// Lote selecionado
-// ---------------------------------------------------------------------------
 
 const aproveitamento = (est) => {
   const q = est.qualidade
@@ -136,7 +122,6 @@ const padronizacoes = computed(() => {
 
 const houvePadronizacao = computed(() => padronizacoes.value.some((p) => p.quantidade > 0))
 
-// Só as formas que de fato mudaram ("IND." → "Indústria").
 const segmentosCorrigidos = computed(() =>
   (detalhe.value.est.qualidade.segmentosOriginais ?? []).filter((s) => s.original !== s.padronizado),
 )
@@ -149,14 +134,8 @@ function quantidadeCor(item) {
   return 'text-erro-600 dark:text-erro-400'
 }
 
-// ---------------------------------------------------------------------------
-// Comparação com o lote processado anterior
-// ---------------------------------------------------------------------------
-
 const receitaA = (est) => est.porNivel.find((n) => n.nivel === 'A')?.percentualFaturamento ?? 0
 
-// tipo: numero | moeda | pontos (percentual, a diferença sai em pontos percentuais).
-// menorMelhor: para a cor da variação — mais linhas recusadas é piora.
 const METRICAS = [
   { rotulo: 'Linhas recebidas', tipo: 'numero', valor: (e) => e.qualidade.linhasRecebidas, neutra: true },
   { rotulo: 'Clientes gravados', tipo: 'numero', valor: (e) => e.resumo.totalClientes },
@@ -174,8 +153,6 @@ const comparacao = computed(() => {
   return METRICAS.map((m) => ({ ...m, antes: m.valor(anterior.est), agora: m.valor(est) }))
 })
 
-// Segmentos dos dois lotes juntos: um segmento que sumiu ou apareceu também
-// é informação, e entra com zero do lado em que falta.
 const comparacaoSegmentos = computed(() => {
   const { est, anterior } = detalhe.value
   if (!anterior) return []
@@ -210,11 +187,6 @@ function variacaoCor(item) {
   return melhorou ? 'text-ok-600 dark:text-ok-400' : 'text-erro-600 dark:text-erro-400'
 }
 
-// ---------------------------------------------------------------------------
-// Exportação do lote selecionado
-// ---------------------------------------------------------------------------
-
-// A planilha validada no navegador nesta sessão, se houver, entra no XLSX.
 const planilha = useUploadStore()
 
 const COLUNAS_SEGMENTO = [
@@ -334,8 +306,6 @@ function exportarXlsx() {
     linhas: historico.value,
   })
 
-  // A validação do navegador é possivelmente de outra planilha (a carregada
-  // agora no Upload), então vai em abas próprias, com o nome do arquivo.
   if (planilha.quantidadeLinhas > 0) {
     abas.push(
       {
@@ -351,11 +321,7 @@ function exportarXlsx() {
   baixarXlsx(`${nomeBase.value}.xlsx`, abas)
 }
 
-// O PDF sai da impressão do navegador ("Salvar como PDF"): a tela já está
-// preparada para o papel (sem menu, sem botões, sempre no tema claro).
 const exportarPdf = () => window.print()
-
-// ---------------------------------------------------------------------------
 
 const inteiro = (valor) => (valor ?? 0).toLocaleString('pt-BR')
 const porcento = (valor) => `${formatarNumero(valor, 1)}%`
@@ -398,9 +364,6 @@ const classeBotao =
   </div>
 
   <template v-else>
-    <!-- ===================================================================
-         Histórico: cada linha abre o relatório daquele lote.
-         =================================================================== -->
     <section class="mt-10 min-w-0">
       <h2 class="text-lg font-semibold text-ink-900 dark:text-mist-100">Lotes enviados</h2>
       <p class="mt-1 text-sm text-ink-600 dark:text-mist-300">
@@ -447,9 +410,6 @@ const classeBotao =
       </div>
     </section>
 
-    <!-- ===================================================================
-         Relatório do lote selecionado (por padrão, o mais recente).
-         =================================================================== -->
     <section class="mt-10">
       <p class="text-sm text-ink-600 dark:text-mist-300" v-if="estadoDetalhe === 'carregando'" role="status">
         Carregando o lote…
@@ -473,7 +433,6 @@ const classeBotao =
             </p>
           </div>
 
-          <!-- Exportam o lote aberto aqui, seja o mais recente ou um antigo. -->
           <div class="flex flex-wrap gap-2 print:hidden" role="group" aria-label="Exportar este relatório" v-if="detalhe.est">
             <button :class="classeBotao" type="button" title="Indicadores por segmento" @click="exportarCsv">
               Exportar CSV
@@ -531,7 +490,6 @@ const classeBotao =
           </div>
         </dl>
 
-        <!-- Lote sem resultado: a mensagem do upload_lote diz o porquê. -->
         <p
           class="mt-4 rounded border px-4 py-3 text-sm text-ink-900 dark:text-mist-100"
           :class="detalhe.lote.status === 'ERRO'
@@ -565,7 +523,6 @@ const classeBotao =
 
             <div :class="classeCartao">
               <h3 class="text-sm font-semibold text-ink-900 dark:text-mist-100">Padronizações no processamento</h3>
-              <!-- Zero é o normal: o Pinia e o Spring já entregam as linhas padronizadas. -->
               <p class="mt-3 text-sm text-ink-600 dark:text-mist-300" v-if="!houvePadronizacao">
                 Nenhuma correção foi necessária: as linhas já chegaram padronizadas pela validação da planilha.
                 O processamento confere de novo e só corrige o que escapar.
@@ -604,7 +561,6 @@ const classeBotao =
             </ul>
           </div>
 
-          <!-- Comparação com o lote processado imediatamente anterior ao selecionado. -->
           <div class="mt-10" v-if="detalhe.anterior">
             <h2 class="text-lg font-semibold text-ink-900 dark:text-mist-100">Comparação com o lote anterior</h2>
             <p class="mt-1 text-sm text-ink-600 dark:text-mist-300">
@@ -665,9 +621,6 @@ const classeBotao =
       </template>
     </section>
 
-    <!-- ===================================================================
-         Evolução: os últimos lotes processados, do mais antigo ao mais novo.
-         =================================================================== -->
     <section class="mt-10" v-if="evolucao.length > 1">
       <h2 class="text-lg font-semibold text-ink-900 dark:text-mist-100">Evolução entre lotes</h2>
       <p class="mt-1 text-sm text-ink-600 dark:text-mist-300">

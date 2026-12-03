@@ -16,9 +16,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-/**
- * ADMIN_EMAIL e ADMIN_PASSWORD criam o primeiro administrador ao subir, ja aprovado.
- */
 @SpringBootTest(properties = { "app.admin.email=Chefe@CTI.com", "app.admin.senha=chefe12345" })
 @AutoConfigureMockMvc
 class AdminInicialTests {

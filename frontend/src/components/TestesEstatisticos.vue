@@ -1,16 +1,13 @@
 <script setup>
 import { computed } from 'vue'
 
-// Testes estatísticos do lote: o resultado e a interpretação em
-// português. Os números vêm prontos do processamento; aqui só se mostra.
 const props = defineProps({
-  testes: { type: Object, required: true }, // { normalidade, associacao }
+  testes: { type: Object, required: true },
 })
 
 const ALFA = 0.05
 
 const virg = (n, casas = 3) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })
-// p muito pequeno vira "< 0,0001" em vez de uma fila de zeros.
 const valorP = (p) => (p < 0.0001 ? '< 0,0001' : virg(p, 4))
 
 const cartoes = computed(() => {
@@ -23,7 +20,7 @@ const cartoes = computed(() => {
       metodo: 'Shapiro-Wilk',
       aplicado: n?.aplicado,
       conclusao: n?.normal ? 'Segue a normal' : 'Não segue a normal',
-      destaque: !n?.normal, // resultado com consequência prática: usar a mediana
+      destaque: !n?.normal,
       numeros: n?.aplicado ? [`W = ${virg(n.estatistica)}`, `p = ${valorP(n.p)}`, `${n.n} clientes`] : [],
       texto: n?.interpretacao,
     },

@@ -5,10 +5,6 @@ import java.time.LocalDateTime;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
-/**
- * O JSON do dashboard (media, mediana, agrupamentos e insights) que o Python grava para cada lote. O
- * Spring so le.
- */
 @Entity
 @Table(name = "estatistica_lote")
 public class EstatisticaLote {
@@ -22,11 +18,9 @@ public class EstatisticaLote {
 	@OnDelete(action = OnDeleteAction.CASCADE)
 	private UploadLote lote;
 
-	// Hora UTC sem fuso, como o banco.py grava.
 	@Column(name = "gerado_em", nullable = false)
 	private LocalDateTime geradoEm;
 
-	// Texto com JSON: no SQL, resultado::json le os campos.
 	@Column(nullable = false, columnDefinition = "text")
 	private String resultado;
 

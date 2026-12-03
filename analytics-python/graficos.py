@@ -1,30 +1,19 @@
-"""Os 4 gráficos do relatório (linha, dispersão, histograma e boxplot), salvos em PNG.
-
-- linha: contratações por mês
-- dispersão: faturamento x quantidade de serviços
-- histograma: distribuição do faturamento
-- boxplot: faturamento por segmento
-
-Os dados vêm da tabela tratada (limpeza.tratar) e do JSON da análise (analise.calcular).
-No sistema, o Front-end desenha os mesmos números com Chart.js; estes PNGs são o relatório.
-"""
 from __future__ import annotations
 
 from pathlib import Path
 
 import matplotlib
 
-matplotlib.use("Agg")  # sem janela: só gera os arquivos
-import matplotlib.pyplot as plt  # noqa: E402
-import pandas as pd  # noqa: E402
-from matplotlib.ticker import MaxNLocator  # noqa: E402
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import pandas as pd
+from matplotlib.ticker import MaxNLocator
 
 AZUL = "#0060a9"
 VERMELHO = "#d71920"
 
 
 def _reais(valor, _pos=None) -> str:
-    """Eixo em milhões: 1850000 vira 'R$ 1,9 mi'."""
     return f"R$ {valor / 1_000_000:.1f} mi".replace(".", ",")
 
 
@@ -42,7 +31,7 @@ def linha_contratacoes(payload: dict, pasta: Path) -> str:
     ax.set_title("Contratações por mês")
     ax.set_xlabel("Mês")
     ax.set_ylabel("Clientes")
-    ax.yaxis.set_major_locator(MaxNLocator(integer=True))  # contagem: só inteiros
+    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
     ax.tick_params(axis="x", rotation=45)
     ax.grid(alpha=0.3)
     return _salvar(fig, pasta / "linha_contratacoes.png")
@@ -88,7 +77,6 @@ def boxplot_faturamento_segmento(df: pd.DataFrame, pasta: Path) -> str:
 
 
 def gerar(df: pd.DataFrame, payload: dict, pasta: Path) -> list[str]:
-    """Gera os 4 gráficos em `pasta` e devolve os nomes dos arquivos."""
     pasta.mkdir(parents=True, exist_ok=True)
     return [
         linha_contratacoes(payload, pasta),

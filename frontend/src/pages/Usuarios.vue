@@ -6,8 +6,6 @@ import { useAdminStore } from '../stores/adminStore'
 import { useAuthStore } from '../stores/authStore'
 import { useNotificacoesStore } from '../stores/notificacoes'
 
-// Liberação de acesso (só ADMIN): o cadastro público nasce PENDENTE e só entra
-// depois de aprovado aqui. Bloquear tira o acesso na hora.
 const auth = useAuthStore()
 const admin = useAdminStore()
 const notificacoes = useNotificacoesStore()
@@ -20,10 +18,10 @@ const FILTROS = [
 ]
 
 const filtro = ref('PENDENTE')
-const contas = ref([]) // todas; o filtro é feito aqui para os contadores das abas
-const estado = ref('carregando') // carregando | pronto | erro
+const contas = ref([])
+const estado = ref('carregando')
 const erro = ref('')
-const ocupado = ref(null) // id da conta com ação em andamento
+const ocupado = ref(null)
 
 const visiveis = computed(() => (filtro.value ? contas.value.filter((c) => c.status === filtro.value) : contas.value))
 const contagem = (status) => (status ? contas.value.filter((c) => c.status === status).length : contas.value.length)
@@ -34,7 +32,6 @@ async function carregar() {
   try {
     contas.value = await adminService.listar()
     estado.value = 'pronto'
-    // Sem pendentes, abre direto nos aprovados.
     if (filtro.value === 'PENDENTE' && !contagem('PENDENTE')) filtro.value = 'APROVADO'
   } catch (falha) {
     erro.value = mensagemDeErro(falha)
@@ -44,7 +41,6 @@ async function carregar() {
 
 onMounted(carregar)
 
-// Ações por situação. Bloquear e mudar perfil pedem confirmação: mexem no acesso de alguém.
 function acoes(conta) {
   if (souEu(conta)) return []
   const lista = []
@@ -112,7 +108,6 @@ const classeBotao = (acao) =>
     Contas criadas no cadastro ficam pendentes até serem aprovadas aqui. Bloquear tira o acesso na hora.
   </p>
 
-  <!-- Filtros: quebram a linha no celular, todos ficam visíveis. -->
   <div class="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="Filtrar contas por situação">
     <button
       class="shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
@@ -152,7 +147,6 @@ const classeBotao = (acao) =>
       {{ filtro === 'PENDENTE' ? 'Nenhuma conta aguardando aprovação.' : 'Nenhuma conta nesta situação.' }}
     </p>
 
-    <!-- Computador e tablet: tabela. -->
     <div
       class="mt-6 hidden overflow-x-auto rounded border border-ink-200 bg-white md:block dark:border-night-700 dark:bg-night-900"
       v-if="visiveis.length"
@@ -198,7 +192,6 @@ const classeBotao = (acao) =>
       </table>
     </div>
 
-    <!-- Celular: um cartão por conta, com os botões embaixo. -->
     <ul class="mt-6 grid gap-3 md:hidden" v-if="visiveis.length">
       <li
         class="rounded border border-ink-200 bg-white p-4 dark:border-night-700 dark:bg-night-900"

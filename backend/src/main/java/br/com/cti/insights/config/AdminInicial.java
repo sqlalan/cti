@@ -14,10 +14,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-/**
- * Garante um administrador ao subir, para alguem poder aprovar o primeiro cadastro. Le ADMIN_EMAIL e
- * ADMIN_PASSWORD; sem ADMIN_EMAIL nao faz nada.
- */
 @Component
 public class AdminInicial implements ApplicationRunner {
 

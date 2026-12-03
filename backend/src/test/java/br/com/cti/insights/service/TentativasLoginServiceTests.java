@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 
 class TentativasLoginServiceTests {
 
-	// Relogio que o teste adianta a mao.
 	private static final class RelogioDeTeste extends Clock {
 
 		private Instant agora = Instant.parse("2026-01-01T10:00:00Z");
@@ -54,7 +53,6 @@ class TentativasLoginServiceTests {
 			.isInstanceOf(TentativasExcedidasException.class)
 			.hasMessage("Muitas tentativas de login. Tente de novo em 15 minutos");
 
-		// Outro e-mail nao e afetado.
 		assertThatCode(() -> tentativas.conferir("b@exemplo.com")).doesNotThrowAnyException();
 
 		relogio.avancar(Duration.ofMinutes(14).plusSeconds(30));

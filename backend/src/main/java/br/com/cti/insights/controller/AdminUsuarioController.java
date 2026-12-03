@@ -16,9 +16,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Liberacao de acesso: so ADMIN (regra no SecurityConfig). O cadastro publico nasce PENDENTE.
- */
 @RestController
 @RequestMapping("/api/admin/usuarios")
 public class AdminUsuarioController {
@@ -29,20 +26,17 @@ public class AdminUsuarioController {
 		this.service = service;
 	}
 
-	// GET /api/admin/usuarios?status=PENDENTE (sem status: todos)
 	@GetMapping
 	public List<UsuarioDTO> listar(@RequestParam(required = false) StatusUsuario status) {
 		return service.listarPorStatus(status);
 	}
 
-	// PATCH /api/admin/usuarios/7/status {"status":"APROVADO"}
 	@PatchMapping("/{id}/status")
 	public UsuarioDTO alterarStatus(@PathVariable Long id, @Valid @RequestBody StatusUsuarioRequest request,
 			Principal admin) {
 		return service.alterarStatus(id, request.status(), admin.getName());
 	}
 
-	// PATCH /api/admin/usuarios/7/perfil {"perfil":"ADMIN"}
 	@PatchMapping("/{id}/perfil")
 	public UsuarioDTO alterarPerfil(@PathVariable Long id, @Valid @RequestBody PerfilRequest request, Principal admin) {
 		return service.alterarPerfil(id, request.perfil(), admin.getName());

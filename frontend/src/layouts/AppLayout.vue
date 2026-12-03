@@ -10,7 +10,6 @@ const auth = useAuthStore()
 const admin = useAdminStore()
 const menuAberto = ref(false)
 
-// "Usuários" só aparece para ADMIN, com o número de contas aguardando aprovação.
 const itens = computed(() => [
   { nome: 'dashboard', rotulo: 'Gráficos' },
   { nome: 'upload', rotulo: 'Upload' },
@@ -22,9 +21,6 @@ onMounted(() => {
   if (auth.ehAdmin) admin.atualizarPendentes()
 })
 
-// A sessão é descartada ANTES de navegar: sair sem limpar deixaria o
-// localStorage marcado como logado, e a próxima pessoa no mesmo navegador
-// entraria na sessão anterior. O token sai junto, no logout da store.
 function sair() {
   menuAberto.value = false
   auth.logout()
@@ -122,9 +118,6 @@ function sair() {
       </main>
     </div>
 
-    <!-- Fica no layout, e não dentro da página de upload, por dois motivos: a
-         região viva precisa existir antes do primeiro aviso nascer, e qualquer
-         tela da sidebar passa a poder avisar sem montar nada. -->
     <Notificacoes />
   </div>
 </template>

@@ -1,16 +1,3 @@
-"""Relatório de insights em arquivos (pasta output/), sem banco e sem Spring.
-
-Uso (com o .venv ligado):
-    python relatorio.py                          # usa amostras/lote_exemplo.json
-    python relatorio.py amostras/clientes.json   # qualquer JSON no formato do ClienteDTO
-
-Gera em output/:
-    indicadores.json   o JSON do dashboard (analise.calcular) + os testes estatísticos
-    insights.json      as frases dos insights + a interpretação dos testes
-    graficos/*.png     linha, dispersão, histograma e boxplot
-
-No sistema, o mesmo cálculo roda na API (POST /etl) e vai para o banco; este script é o relatório.
-"""
 from __future__ import annotations
 
 import json
@@ -30,7 +17,7 @@ PADRAO = PASTA / "amostras" / "lote_exemplo.json"
 def gerar(arquivo: Path, saida: Path) -> dict:
     linhas = json.loads(arquivo.read_text(encoding="utf-8"))
     res = tratar(pd.DataFrame(linhas).astype(object))
-    payload = calcular(res, len(linhas))  # já traz os testes estatísticos e as frases deles
+    payload = calcular(res, len(linhas))
     arquivos = graficos.gerar(res.tratado, payload, saida / "graficos")
 
     saida.mkdir(parents=True, exist_ok=True)
@@ -41,7 +28,7 @@ def gerar(arquivo: Path, saida: Path) -> dict:
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")  # console do Windows: acentos no print
+    sys.stdout.reconfigure(encoding="utf-8")
     entrada = Path(sys.argv[1]) if len(sys.argv) > 1 else PADRAO
     resumo = gerar(entrada, PASTA / "output")
     print(f"{resumo['clientes']} clientes tratados ({resumo['recusadas']} recusados), "

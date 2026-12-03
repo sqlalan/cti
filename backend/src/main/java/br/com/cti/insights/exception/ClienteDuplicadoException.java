@@ -1,8 +1,5 @@
 package br.com.cti.insights.exception;
 
-/**
- * Ja existe um cliente com o mesmo codigo CTI.
- */
 public class ClienteDuplicadoException extends RuntimeException {
 
 	private final String codigo;

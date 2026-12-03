@@ -1,6 +1,5 @@
 <template>
   <footer class="scroll-mt-24 bg-brand-900 px-6 py-12 dark:bg-night-950 text-center text-sm text-ink-200" id="contato">
-    <!-- flex-wrap: no celular pequeno o e-mail desce para a linha de baixo em vez de vazar da tela. -->
     <ul class="flex flex-wrap justify-center gap-x-3 gap-y-1">
       <li>
         <a

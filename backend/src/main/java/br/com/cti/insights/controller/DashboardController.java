@@ -19,13 +19,11 @@ public class DashboardController {
 		this.service = service;
 	}
 
-	// GET /api/dashboard?loteId=1 -> { lote, geradoEm, estatisticas }
 	@GetMapping
 	public DashboardDTO obter(@RequestParam(required = false) Long loteId) {
 		return service.obter(loteId);
 	}
 
-	// GET /api/dashboard/lotes -> os ultimos 20 lotes (para escolher na tela)
 	@GetMapping("/lotes")
 	public List<UploadLoteDTO> lotes() {
 		return service.listarLotes();

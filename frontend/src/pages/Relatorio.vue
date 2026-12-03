@@ -2,21 +2,10 @@
 import HistoricoProcessamentos from '../components/HistoricoProcessamentos.vue'
 import { useUploadStore } from '../stores/uploadStore'
 
-// Relatório do PROCESSAMENTO dos dados. A visão comercial da carteira mora no
-// Dashboard; aqui fica o que aconteceu com as planilhas:
-//  - a validação da planilha carregada nesta sessão, lida do Pinia (é o que o
-//    store existe para resolver: o dado atravessa a navegação do Upload até
-//    aqui sem passar por prop nem por URL);
-//  - o que o servidor gravou de cada envio (HistoricoProcessamentos), que
-//    continua disponível depois de recarregar a página.
 const planilha = useUploadStore()
 
 const inteiro = (valor) => valor.toLocaleString('pt-BR')
 
-// Cor no quadro de validação: verde só na linha dos válidos, vermelho na de
-// erro que realmente aconteceu, cinza no zero. Pintar o zero de vermelho
-// alarmaria por uma verificação que passou, e pintar tudo de vermelho apagaria
-// a diferença entre "3 duplicados" e "nenhum duplicado".
 function quantidadeCor(item) {
   if (item.tipo === 'validos') return 'text-ok-600 dark:text-ok-400'
   if (!item.quantidade) return 'text-ink-400 dark:text-mist-500'
@@ -30,12 +19,6 @@ function quantidadeCor(item) {
     Processamento das planilhas: validação, erros encontrados, tratamentos aplicados e histórico de envios.
   </p>
 
-  <!-- =====================================================================
-       Relatório da validação.
-
-       Guardado por quantidadeLinhas, não por linhas VÁLIDAS: uma planilha em
-       que tudo falhou é justamente quando o relatório de erros mais importa.
-       ===================================================================== -->
   <section class="mt-8" v-if="planilha.quantidadeLinhas > 0">
     <h2 class="text-lg font-semibold text-ink-900 dark:text-mist-100">Validação da planilha</h2>
 
@@ -77,7 +60,6 @@ function quantidadeCor(item) {
     </dl>
 
     <div class="mt-4 grid gap-4 lg:grid-cols-2">
-      <!-- O quadro "Validação realizada / Quantidade". -->
       <div class="rounded border border-ink-200 bg-white p-5 dark:border-night-700 dark:bg-night-900">
         <h3 class="text-sm font-semibold text-ink-900 dark:text-mist-100">Validação realizada</h3>
         <table class="mt-3 w-full text-left text-sm">
@@ -109,9 +91,6 @@ function quantidadeCor(item) {
         </table>
       </div>
 
-      <!-- Correções que o tratamento aplicou sozinho. Separado dos erros
-           porque não reprovam linha nenhuma: misturar os dois quadros somaria
-           problema resolvido com problema pendente. -->
       <div class="rounded border border-ink-200 bg-white p-5 dark:border-night-700 dark:bg-night-900">
         <h3 class="text-sm font-semibold text-ink-900 dark:text-mist-100">
           Tratamentos aplicados
@@ -154,9 +133,6 @@ function quantidadeCor(item) {
       </div>
     </div>
 
-    <!-- Uma linha por problema: linha, campo e descrição, como o relatório
-         pede. Um registro com dois defeitos aparece duas vezes aqui e uma vez
-         só na contagem de "registros com erro". -->
     <div
       class="mt-4 min-w-0 rounded border border-ink-200 bg-white p-5 dark:border-night-700 dark:bg-night-900"
       v-if="planilha.totalOcorrencias"
@@ -213,9 +189,6 @@ function quantidadeCor(item) {
     </p>
   </section>
 
-  <!-- Sem planilha nesta sessão o relatório detalhado (linha, campo,
-       descrição) não existe: ele nasce da leitura no navegador. O que foi
-       gravado no servidor continua logo abaixo. -->
   <section
     class="mt-8 flex flex-col items-start gap-3 print:hidden rounded border border-ink-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between dark:border-night-700 dark:bg-night-900"
     v-else

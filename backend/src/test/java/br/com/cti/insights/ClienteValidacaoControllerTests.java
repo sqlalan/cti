@@ -14,9 +14,6 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/**
- * POST /api/clientes/validar: JSON valido e invalido passando por DTO + Service + ErroHandler.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @WithMockUser

@@ -1,12 +1,3 @@
--- Migracao 01: as tabelas antigas passam a ter os nomes que o banco.py usa.
---
--- Rode UMA vez no banco que ja tem as tabelas antigas (clientes, contratos, consultores, servicos),
--- ANTES de subir o backend novo. Os dados sao mantidos: usuarios continuam ligados aos consultores.
--- Sai so a tabela analises, do fluxo antigo (o resultado agora fica em estatistica_lote).
--- Banco novo, sem essas tabelas, nao precisa: o Spring cria tudo.
---
--- No DBeaver: SQL Editor > cole o arquivo inteiro > Alt+X (executar script).
-
 DO $$
 DECLARE
 	r record;
@@ -37,14 +28,12 @@ BEGIN
 	ALTER TABLE cliente ALTER COLUMN cidade TYPE varchar(120);
 	ALTER TABLE cliente ALTER COLUMN cidade DROP NOT NULL;
 	ALTER TABLE cliente ALTER COLUMN uf DROP NOT NULL;
-	-- O codigo deixa de ser unico: cada lote grava os seus clientes.
 	FOR r IN SELECT conname FROM pg_constraint WHERE conrelid = 'cliente'::regclass AND contype = 'u' LOOP
 		EXECUTE format('ALTER TABLE cliente DROP CONSTRAINT %I', r.conname);
 	END LOOP;
 
 	ALTER TABLE contratos RENAME TO contrato;
 	ALTER TABLE contrato RENAME COLUMN data_inicio TO data_contratacao;
-	-- Apagar o cliente apaga os contratos (o banco.py reprocessa o lote assim).
 	FOR r IN SELECT conname FROM pg_constraint
 			WHERE conrelid = 'contrato'::regclass AND contype = 'f' AND confrelid = 'cliente'::regclass LOOP
 		EXECUTE format('ALTER TABLE contrato DROP CONSTRAINT %I', r.conname);

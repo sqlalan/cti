@@ -3,10 +3,6 @@ package br.com.cti.insights.model;
 import jakarta.persistence.*;
 import java.time.Instant;
 
-/**
- * Um envio de planilha. Quem cria e atualiza o lote é o Python (banco.py); o Java só lê,
- * para a tela de envio e o dashboard.
- */
 @Entity
 @Table(name = "upload_lote")
 public class UploadLote {
@@ -21,7 +17,6 @@ public class UploadLote {
 	@Column(name = "enviado_em", nullable = false, updatable = false)
 	private Instant enviadoEm;
 
-	// Linhas da planilha, boas e ruins.
 	@Column(name = "total_linhas", nullable = false)
 	private int totalLinhas;
 
@@ -31,7 +26,6 @@ public class UploadLote {
 	@Column(name = "linhas_invalidas", nullable = false)
 	private int linhasInvalidas;
 
-	// Linhas boas que tinham algum aviso (ex.: segmento fora do dicionário).
 	@Column(name = "linhas_com_aviso", nullable = false)
 	private int linhasComAviso;
 

@@ -8,11 +8,9 @@ import { useAuthStore } from './stores/authStore'
 
 const app = createApp(App).use(createPinia()).use(router)
 
-// Token vencido em qualquer chamada: encerra a sessão e volta ao login avisando.
 const auth = useAuthStore()
 configurarSessao({
   token: () => auth.token,
-  // Conta bloqueada pelo admin também chega aqui (401): a mensagem diz qual dos dois foi.
   expirou: (mensagem) => {
     auth.logout()
     router.push({ name: 'login', query: { sessao: mensagem?.includes('liberada') ? 'suspensa' : 'expirada' } })

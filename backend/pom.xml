@@ -6,7 +6,7 @@
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
 		<version>4.1.1</version>
-		<relativePath/> <!-- lookup parent from repository -->
+		<relativePath/>
 	</parent>
 	<groupId>br.com.cti</groupId>
 	<artifactId>cti-api</artifactId>
@@ -14,7 +14,6 @@
 	<name>cti-api</name>
 	<description>API do Sistema CTI Insights</description>
 	<properties>
-		<!-- 21 (LTS): roda em JDK 21 ou mais novo, como o 25, e é o runtime Java do Azure App Service. -->
 		<java.version>21</java.version>
 	</properties>
 	<dependencies>

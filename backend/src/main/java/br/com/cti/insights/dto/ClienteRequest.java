@@ -8,10 +8,6 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
-/**
- * Dados aceitos na criacao e na substituicao (PUT) de um cliente. O consultor e informado pelo
- * nome, como vem na planilha; se ainda nao existir, e cadastrado.
- */
 public record ClienteRequest(
 
 		@NotBlank @Size(max = 30) String codigo,

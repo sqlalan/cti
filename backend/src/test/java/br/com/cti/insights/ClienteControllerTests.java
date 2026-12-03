@@ -113,7 +113,6 @@ class ClienteControllerTests {
 				.content("{\"servico\":\"MPLS\",\"dataInicio\":\"2025-03-01\"}"))
 			.andExpect(status().isCreated());
 
-		// Trocar a lista de um cliente ja salvo nao pode dar erro de orphanRemoval no Hibernate.
 		transacao.executeWithoutResult(estado -> {
 			Cliente cliente = clienteRepository.findById(id).orElseThrow();
 			assertThat(cliente.getContratos()).hasSize(1);

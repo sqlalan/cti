@@ -3,10 +3,6 @@ package br.com.cti.insights.model;
 import jakarta.persistence.*;
 import java.time.Instant;
 
-/**
- * Base dos insights gerados a partir dos dados de clientes. As subclasses ficam na mesma tabela,
- * separadas pela coluna "classe"; "tipo" e o assunto do insight (SEGMENTO, FATURAMENTO, SERVICO...).
- */
 @Entity
 @Table(name = "insights")
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
@@ -26,12 +22,10 @@ public abstract class Insight {
 	@Column(name = "gerado_em", nullable = false, updatable = false)
 	private Instant geradoEm;
 
-	// Cliente 1 -- N Insight (opcional: insights agregados nao pertencem a um cliente)
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "cliente_id")
 	private Cliente cliente;
 
-	// Contrato 1 -- N Insight (opcional)
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "contrato_id")
 	private Contrato contrato;
@@ -43,7 +37,6 @@ public abstract class Insight {
 		this.tipo = tipo;
 	}
 
-	// A descricao gravada e o resumo de cada subclasse no momento em que o insight nasce.
 	@PrePersist
 	void aoGerar() {
 		if (geradoEm == null) {
@@ -54,17 +47,10 @@ public abstract class Insight {
 		}
 	}
 
-	/**
-	 * Texto do insight pronto para exibicao. Cada subclasse formata do seu jeito.
-	 */
 	public abstract String gerarResumo();
 
 	public abstract String getTitulo();
 
-	/**
-	 * RESUMO: numeros agregados pelo Java (por segmento, por faixa). A subclasse com texto da analise
-	 * sobrescreve.
-	 */
 	public String getOrigem() {
 		return "RESUMO";
 	}

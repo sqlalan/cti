@@ -52,9 +52,6 @@ public class ClienteService {
 		return ClienteRespostaDTO.de(clienteRepository.save(cliente));
 	}
 
-	/**
-	 * PUT: substitui todos os dados do cliente.
-	 */
 	@Transactional
 	public ClienteRespostaDTO substituir(Long id, ClienteRequest request) {
 		Cliente cliente = buscarEntidade(id);
@@ -69,9 +66,6 @@ public class ClienteService {
 		return ClienteRespostaDTO.de(clienteRepository.save(cliente));
 	}
 
-	/**
-	 * PATCH: altera somente o nivel, sem exigir o restante dos dados.
-	 */
 	@Transactional
 	public ClienteRespostaDTO atualizarNivel(Long id, NivelCliente nivel) {
 		Cliente cliente = buscarEntidade(id);

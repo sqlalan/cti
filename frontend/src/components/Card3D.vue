@@ -5,9 +5,9 @@ const props = defineProps({
   atraso: { type: Number, default: 0 },
 })
 
-const INCLINACAO = 9 // graus no acompanhamento do mouse
-const AFUNDA = 70 // px de recuo no scroll
-const AVANCA = 60 // px de avanco no clique
+const INCLINACAO = 9
+const AFUNDA = 70
+const AVANCA = 60
 
 const raiz = ref(null)
 const sobre = ref(false)

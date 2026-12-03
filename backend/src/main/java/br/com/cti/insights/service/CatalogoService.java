@@ -11,10 +11,6 @@ import java.util.Locale;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Consultores, segmentos e servicos chegam pelo nome, como na planilha: acha o existente (sem diferenciar
- * maiusculas) ou cadastra. Regra unica para cliente, usuario e importacao.
- */
 @Service
 @Transactional
 public class CatalogoService {
@@ -37,9 +33,6 @@ public class CatalogoService {
 			.orElseGet(() -> consultorRepository.save(new Consultor(nome)));
 	}
 
-	/**
-	 * Matricula em branco mantem a atual; preenchida, nao pode ser de outro consultor.
-	 */
 	public void definirMatricula(Consultor consultor, String matricula) {
 		if (matricula == null || matricula.isBlank()) {
 			return;

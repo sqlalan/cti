@@ -51,13 +51,10 @@ class UploadControllerTests {
 		lotes.deleteAll();
 	}
 
-	// O que o banco.py faz no criar_lote (o Java nao cria lotes).
 	private UploadLote loteDoPython(String arquivo) {
 		return lotes.save(new UploadLote(arquivo, 38, 2));
 	}
 
-	// Teste de falha: sem o Python no ar (porta 1, application.properties de teste) nada e gravado e a
-	// tela recebe 503 com uma mensagem sem nome de tecnologia. O motivo tecnico vai para o log.
 	@Test
 	void pythonDesligadoDevolve503ENaoGravaLote() throws Exception {
 		mockMvc
@@ -92,7 +89,6 @@ class UploadControllerTests {
 		assertThat(lotes.count()).isZero();
 	}
 
-	// Campo vazio em todas as linhas = a planilha nao tem a coluna.
 	@Test
 	void colunaObrigatoriaAusenteDevolve422() throws Exception {
 		mockMvc
@@ -159,13 +155,11 @@ class UploadControllerTests {
 		UploadLote lote = loteDoPython("dados.xlsx");
 		long id = lote.getId();
 
-		// Antes do Python terminar: o lote vem, as estatisticas ainda nao.
 		mockMvc.perform(get("/api/dashboard").param("loteId", String.valueOf(id)))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.lote.id").value(id))
 			.andExpect(jsonPath("$.estatisticas").doesNotExist());
 
-		// O que o banco.py faria: grava o JSON e marca PROCESSADO.
 		EstatisticaLote resultado = new EstatisticaLote();
 		resultado.setLote(lote);
 		resultado.setGeradoEm(LocalDateTime.of(2026, 10, 21, 19, 10));
@@ -174,7 +168,6 @@ class UploadControllerTests {
 		lote.setStatus(StatusLote.PROCESSADO);
 		lotes.save(lote);
 
-		// Sem loteId: o ultimo PROCESSADO.
 		mockMvc.perform(get("/api/dashboard"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.lote.status").value("PROCESSADO"))

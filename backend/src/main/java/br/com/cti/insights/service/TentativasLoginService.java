@@ -10,12 +10,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-/**
- * Defesa contra forca bruta: depois de N senhas erradas seguidas para o mesmo e-mail, o login fica
- * bloqueado por um tempo. Acertar a senha zera a contagem.
- *
- * Em memoria: vale para uma instancia so do back-end (o caso do deploy no Azure App Service) e zera ao reiniciar.
- */
 @Service
 public class TentativasLoginService {
 
@@ -42,9 +36,6 @@ public class TentativasLoginService {
 		this.relogio = relogio;
 	}
 
-	/**
-	 * Chamado antes de conferir a senha: recusa enquanto o e-mail estiver bloqueado.
-	 */
 	public void conferir(String email) {
 		Falhas falhas = porEmail.get(email);
 		if (falhas == null || falhas.bloqueadoAte() == null) {
@@ -53,10 +44,10 @@ public class TentativasLoginService {
 		Instant agora = relogio.instant();
 		if (agora.isBefore(falhas.bloqueadoAte())) {
 			long restante = Duration.between(agora, falhas.bloqueadoAte()).toMillis();
-			long minutos = Math.max(1, (restante + 59_999) / 60_000); // arredonda para cima
+			long minutos = Math.max(1, (restante + 59_999) / 60_000);
 			throw new TentativasExcedidasException(minutos);
 		}
-		porEmail.remove(email); // o bloqueio venceu: recomeca do zero
+		porEmail.remove(email);
 	}
 
 	public void registrarFalha(String email) {

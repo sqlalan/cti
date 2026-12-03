@@ -6,16 +6,11 @@ defineProps({
   descricao: { type: String, default: '' },
 })
 
-// Todo gráfico precisa de um gêmeo em tabela: a dica que aparece no ponteiro
-// enriquece a leitura, mas nunca pode ser o único caminho até o valor.
 const mostrarTabela = ref(false)
 const idPainel = useId()
 </script>
 
 <template>
-  <!-- min-w-0 é obrigatório aqui: item de grid nasce com min-width:auto, então
-       um gráfico desenhado em largura fixa empurraria o cartão para além da
-       tela e o medidor leria essa largura inflada, sem nunca encolher. -->
   <section class="min-w-0 rounded border border-ink-200 bg-white p-5 dark:border-night-700 dark:bg-night-900">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="min-w-0">

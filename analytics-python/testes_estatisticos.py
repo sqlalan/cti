@@ -1,16 +1,9 @@
-"""Testes estatísticos do lote (Shapiro-Wilk e qui-quadrado), com a interpretação em texto.
-
-- Shapiro-Wilk: o faturamento segue uma distribuição normal? Decide se média ou mediana descreve melhor.
-- Qui-quadrado: segmento e nível do cliente (A/B/C) estão associados?
-
-Recebe a tabela já tratada por limpeza.tratar(); não grava nada.
-"""
 from __future__ import annotations
 
 import pandas as pd
 from scipy import stats as sp
 
-ALFA = 0.05  # nível de significância: p abaixo disto rejeita a hipótese nula
+ALFA = 0.05
 
 
 def _virg(x, casas: int = 3) -> str:
@@ -18,7 +11,6 @@ def _virg(x, casas: int = 3) -> str:
 
 
 def normalidade(df: pd.DataFrame) -> dict:
-    """Shapiro-Wilk no faturamento anual. H0: os dados vêm de uma distribuição normal."""
     fat = df["faturamento_anual"].astype(float)
     if len(fat) < 3 or fat.nunique() < 2:
         return {"teste": "Shapiro-Wilk", "aplicado": False,
@@ -38,14 +30,12 @@ def normalidade(df: pd.DataFrame) -> dict:
 
 
 def associacao(df: pd.DataFrame) -> dict:
-    """Qui-quadrado de independência entre segmento e nível. H0: as duas variáveis são independentes."""
     tabela = pd.crosstab(df["segmento"], df["nivel_cliente"])
     if tabela.shape[0] < 2 or tabela.shape[1] < 2:
         return {"teste": "Qui-quadrado", "aplicado": False,
                 "interpretacao": "É preciso ao menos 2 segmentos e 2 níveis para testar a associação."}
     chi2, p, gl, esperado = sp.chi2_contingency(tabela)
     associadas = p < ALFA
-    # Com frequência esperada abaixo de 5 em muitas células, o teste perde precisão.
     pouco_dado = (esperado < 5).mean() > 0.2
     conclusao = (
         f"Segmento e nível do cliente estão associados (qui-quadrado = {_virg(chi2, 2)}, gl = {gl}, "
@@ -64,7 +54,6 @@ def associacao(df: pd.DataFrame) -> dict:
 
 
 def calcular(df: pd.DataFrame) -> dict:
-    """Os dois testes e as frases prontas para o relatório de insights."""
     resultado = {"normalidade": normalidade(df), "associacao": associacao(df)}
     resultado["frases"] = [t["interpretacao"] for t in (resultado["normalidade"], resultado["associacao"]) if t["aplicado"]]
     return resultado

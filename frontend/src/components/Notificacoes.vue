@@ -3,10 +3,6 @@ import { useNotificacoesStore } from '../stores/notificacoes'
 
 const notificacoes = useNotificacoesStore()
 
-// Cor sozinha não comunica: quem não distingue verde de vermelho precisa do
-// desenho para saber se deu certo. Por isso cada tipo traz ícone próprio, e a
-// cor entra na barra e no ícone — nunca no texto, que fica no neutro de
-// leitura para manter contraste em letra pequena.
 const ESTILO = {
   sucesso: { icone: 'text-ok-600 dark:text-ok-400', barra: 'bg-ok-600 dark:bg-ok-400' },
   erro: { icone: 'text-erro-600 dark:text-erro-400', barra: 'bg-erro-600 dark:bg-erro-400' },
@@ -15,9 +11,6 @@ const ESTILO = {
   progresso: { icone: 'text-brand-800 dark:text-brand-300', barra: 'bg-brand-500' },
 }
 
-// Os traços de cada ícone. Ficam em dado, e não em cinco blocos de <svg> no
-// template, pelo mesmo motivo da prévia percorrer o ESQUEMA: um tipo novo
-// entra aqui sem mexer na marcação.
 const TRACOS = {
   sucesso: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'm8.5 12 2.5 2.5 4.5-5'],
   erro: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'm9 9 6 6', 'm15 9-6 6'],
@@ -27,11 +20,6 @@ const TRACOS = {
 </script>
 
 <template>
-  <!-- A região viva precisa existir no DOM antes do cartão entrar: leitor de
-       tela anuncia a INSERÇÃO dentro de uma região que ele já observa. Se o
-       contêiner nascesse junto com o primeiro aviso, o anúncio sairia mudo.
-       É polido de propósito — nada aqui é emergência a ponto de cortar a
-       frase que o leitor está dizendo. -->
   <div
     class="pointer-events-none fixed print:hidden inset-x-4 bottom-4 z-50 flex flex-col gap-3 sm:inset-x-auto sm:top-4 sm:right-4 sm:bottom-auto sm:w-96"
     aria-live="polite"
@@ -56,8 +44,6 @@ const TRACOS = {
         <span class="w-1 shrink-0" :class="ESTILO[notificacao.tipo].barra" aria-hidden="true"></span>
 
         <div class="flex min-w-0 flex-1 items-start gap-3 py-3 pl-3 pr-2">
-          <!-- Progresso gira; os demais são estáticos. A rotação respeita quem
-               pediu menos movimento no sistema. -->
           <svg
             class="mt-0.5 h-5 w-5 shrink-0 animate-spin motion-reduce:animate-none"
             :class="ESTILO[notificacao.tipo].icone"

@@ -15,9 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * Le o que o Python gravou (estatistica_lote) para o dashboard. Nao calcula nada.
- */
 @Service
 @Transactional(readOnly = true)
 public class DashboardService {
@@ -34,10 +31,6 @@ public class DashboardService {
 		this.json = json;
 	}
 
-	/**
-	 * Sem loteId: o ultimo lote PROCESSADO; se nenhum terminou ainda, o ultimo enviado, para a tela
-	 * mostrar que o Python esta trabalhando (ou o erro).
-	 */
 	public DashboardDTO obter(Long loteId) {
 		UploadLote lote = loteId != null
 				? lotes.findById(loteId).orElseThrow(() -> new RecursoNaoEncontradoException("lote", loteId))
@@ -52,7 +45,6 @@ public class DashboardService {
 				resultado.map(e -> json.readTree(e.getResultado())).orElse(null));
 	}
 
-	/** Os ultimos 20 lotes, do mais novo para o mais antigo (caixa de escolha do dashboard). */
 	public List<UploadLoteDTO> listarLotes() {
 		return lotes.findTop20ByOrderByIdDesc().stream().map(UploadLoteDTO::de).toList();
 	}

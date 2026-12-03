@@ -21,7 +21,6 @@ public class Usuario {
 	@Column(nullable = false)
 	private String senha;
 
-	// Usuario 1 -- 1 Consultor. Nulo no banco so para nao quebrar linhas antigas; a API exige.
 	@OneToOne
 	@JoinColumn(name = "consultor_id", unique = true)
 	private Consultor consultor;
@@ -29,14 +28,11 @@ public class Usuario {
 	@Column(nullable = false)
 	private boolean ativo = true;
 
-	// Default no banco: usuarios gravados antes desta coluna existir viram USER.
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 20)
 	@ColumnDefault("'USER'")
 	private Perfil perfil = Perfil.USER;
 
-	// Default APROVADO no banco: as contas que ja existiam continuam entrando. O cadastro publico
-	// grava PENDENTE (UsuarioService.criar).
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 20)
 	@ColumnDefault("'APROVADO'")
@@ -100,9 +96,6 @@ public class Usuario {
 		this.perfil = perfil;
 	}
 
-	/**
-	 * Pode entrar e usar o sistema: conta ativa e aprovada por um administrador.
-	 */
 	public boolean podeEntrar() {
 		return ativo && status == StatusUsuario.APROVADO;
 	}

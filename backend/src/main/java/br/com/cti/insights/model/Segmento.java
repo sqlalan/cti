@@ -2,10 +2,6 @@ package br.com.cti.insights.model;
 
 import jakarta.persistence.*;
 
-/**
- * Segmento do cliente (Indústria, Comércio...), sem repetir. Quem grava na importação é o Python
- * (banco.py); o cadastro manual de cliente usa o CatalogoService.
- */
 @Entity
 @Table(name = "segmento")
 public class Segmento {

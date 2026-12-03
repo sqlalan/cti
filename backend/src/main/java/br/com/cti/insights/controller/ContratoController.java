@@ -19,7 +19,6 @@ public class ContratoController {
 		this.service = service;
 	}
 
-	// PATCH: muda so o status; o contrato continua no historico.
 	@PatchMapping("/{id}/cancelamento")
 	public ContratoDTO cancelar(@PathVariable Long id) {
 		return service.cancelarContrato(id);

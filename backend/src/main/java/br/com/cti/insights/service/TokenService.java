@@ -13,9 +13,6 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
-/**
- * Emite o JWT do login. O "sub" e o e-mail do usuario; nome, perfil e consultor vao junto.
- */
 @Service
 public class TokenService {
 

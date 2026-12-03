@@ -1,7 +1,6 @@
 <script setup>
 import { computed } from 'vue'
 
-// Etiqueta do status do lote (upload_lote.status).
 const props = defineProps({
   status: { type: String, required: true },
 })

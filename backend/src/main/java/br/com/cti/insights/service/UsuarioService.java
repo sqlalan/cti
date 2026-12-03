@@ -52,9 +52,6 @@ public class UsuarioService {
 		return UsuarioDTO.de(buscarEntidade(id));
 	}
 
-	// Mesma mensagem para e-mail inexistente e senha errada: nao revela quais e-mails existem. So quem
-	// acertou a senha fica sabendo que a conta aguarda aprovacao ou foi bloqueada.
-	// Senha errada conta tentativa (TentativasLoginService); senha certa zera.
 	public LoginResponse login(LoginRequest request) {
 		String email = normalizar(request.email());
 		tentativas.conferir(email);
@@ -76,17 +73,12 @@ public class UsuarioService {
 		return tokenService.emitir(UsuarioDTO.de(usuario));
 	}
 
-	// Tela de administracao: filtra por status; sem status, todos. Mais recentes primeiro.
 	public List<UsuarioDTO> listarPorStatus(StatusUsuario status) {
 		List<Usuario> usuarios = status == null ? repository.findAllByOrderByCriadoEmDesc()
 				: repository.findByStatusOrderByCriadoEmDesc(status);
 		return usuarios.stream().map(UsuarioDTO::de).toList();
 	}
 
-	/**
-	 * Aprovar, bloquear ou devolver para pendente. O admin nao mexe na propria conta: bloquear a si
-	 * mesmo deixaria o sistema sem ninguem para liberar acessos.
-	 */
 	@Transactional
 	public UsuarioDTO alterarStatus(Long id, StatusUsuario status, String emailAdmin) {
 		Usuario usuario = buscarEntidade(id);
@@ -95,7 +87,6 @@ public class UsuarioService {
 		return UsuarioDTO.de(repository.save(usuario));
 	}
 
-	// Quem vira ADMIN ja fica aprovado. O perfil novo vale a partir do proximo login (vai no token).
 	@Transactional
 	public UsuarioDTO alterarPerfil(Long id, Perfil perfil, String emailAdmin) {
 		Usuario usuario = buscarEntidade(id);
@@ -123,7 +114,6 @@ public class UsuarioService {
 		usuario.setNome(request.nome());
 		usuario.setEmail(email);
 		usuario.setSenha(passwordEncoder.encode(request.senha()));
-		// Cadastro publico: entra so depois da aprovacao de um administrador.
 		usuario.setStatus(StatusUsuario.PENDENTE);
 		usuario.setConsultor(consultorLivre(nomeDoConsultor(request), null));
 		catalogo.definirMatricula(usuario.getConsultor(), request.matricula());
@@ -155,10 +145,6 @@ public class UsuarioService {
 			.orElseThrow(() -> new RecursoNaoEncontradoException("usuário", id));
 	}
 
-	/**
-	 * Quem esta logado, pelo e-mail que o token carrega ("sub"). Conta apagada ou desativada depois
-	 * do login deixa de valer mesmo com o token ainda na validade.
-	 */
 	public UsuarioDTO logado(String email) {
 		return repository.findByEmailIgnoreCase(email)
 			.filter(Usuario::podeEntrar)
@@ -166,17 +152,14 @@ public class UsuarioService {
 			.orElseThrow(CredenciaisInvalidasException::new);
 	}
 
-	// "Ana@Email.com " e "ana@email.com" sao o mesmo login.
 	private static String normalizar(String email) {
 		return email.trim().toLowerCase(Locale.ROOT);
 	}
 
-	// Cada usuario e um consultor: sem "consultor" no pedido, o proprio nome e o da planilha.
 	private static String nomeDoConsultor(UsuarioRequest request) {
 		return request.consultor() == null || request.consultor().isBlank() ? request.nome() : request.consultor();
 	}
 
-	// Mesmo criterio da planilha: acha pelo nome ou cadastra. Cada consultor tem um usuario so.
 	private Consultor consultorLivre(String nome, Long idDoUsuario) {
 		Consultor consultor = catalogo.consultorPorNome(nome);
 		repository.findByConsultor(consultor).filter(outro -> !outro.getId().equals(idDoUsuario)).ifPresent(outro -> {

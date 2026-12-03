@@ -9,14 +9,10 @@ import java.util.Locale;
 import java.util.Map;
 import org.hibernate.annotations.ColumnDefault;
 
-/**
- * Servico do catalogo CTI (Internet Dedicada, MPLS, Firewall...).
- */
 @Entity
 @Table(name = "servico")
 public class Servico {
 
-	// Chaves sem acento e em minuscula, como o Python padroniza os nomes.
 	private static final Map<String, String> CATEGORIA_POR_NOME = Map.of("internet dedicada", "Conectividade",
 			"link empresarial", "Conectividade", "mpls", "Conectividade", "firewall", "Segurança", "backup",
 			"Segurança", "cloud", "Nuvem");
@@ -32,16 +28,12 @@ public class Servico {
 	@ColumnDefault("'Outros'")
 	private String categoria = "Outros";
 
-	// 1 Servico -- N Contratos
 	@OneToMany(mappedBy = "servico")
 	private List<Contrato> contratos = new ArrayList<>();
 
 	public Servico() {
 	}
 
-	/**
-	 * A categoria sai do nome: quem cadastra o servico (inclusive a planilha) nao precisa informar.
-	 */
 	public Servico(String nome) {
 		setNome(nome);
 		this.categoria = categoriaPara(nome);
@@ -82,7 +74,6 @@ public class Servico {
 		return Collections.unmodifiableList(contratos);
 	}
 
-	// Lado mappedBy: muda so a lista em memoria; no banco o vinculo e o servico_id do contrato.
 	public void setContratos(List<Contrato> contratos) {
 		this.contratos.clear();
 		if (contratos != null) {

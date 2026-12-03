@@ -1,6 +1,3 @@
-// Situação do lote em linguagem de quem usa o sistema, sem nome de tecnologia.
-// A mensagem técnica do servidor fica no banco (upload_lote.mensagem) e na
-// telemetria, para o suporte; a tela não mostra.
 export function explicarLote(lote) {
   switch (lote?.status) {
     case 'PROCESSANDO':

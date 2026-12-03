@@ -2,9 +2,6 @@ package br.com.cti.insights.model;
 
 import java.math.BigDecimal;
 
-/**
- * Porte da empresa pela receita bruta anual (limites do Simples Nacional e do BNDES).
- */
 public enum FaixaFaturamento {
 
 	MICRO("Microempresa", new BigDecimal("360000")),

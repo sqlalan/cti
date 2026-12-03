@@ -1,8 +1,5 @@
 package br.com.cti.insights.exception;
 
-/**
- * Senhas erradas demais seguidas para o mesmo e-mail: o login fica bloqueado por alguns minutos.
- */
 public class TentativasExcedidasException extends RuntimeException {
 
 	public TentativasExcedidasException(long minutos) {

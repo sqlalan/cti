@@ -22,18 +22,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-/**
- * Recebe as linhas que o Pinia aprovou e revalida como uma planilha: o arquivo, as colunas
- * obrigatorias, cada linha (regras do ClienteDTO) e os codigos repetidos. Depois manda as
- * linhas ao Python (PythonEtlService), que cria o lote e grava tudo no banco: o Java nao
- * grava a planilha.
- */
 @Service
 public class UploadService {
 
 	static final Set<String> FORMATOS = Set.of(".xlsx", ".xls", ".csv");
 
-	// Coluna da planilha (aba upload_clientes) -> campo do ClienteDTO. Cidade e UF sao opcionais.
 	private static final Map<String, Function<ClienteDTO, Object>> OBRIGATORIAS = new LinkedHashMap<>();
 
 	static {
@@ -47,7 +40,6 @@ public class UploadService {
 		OBRIGATORIAS.put("data_contratacao", ClienteDTO::dataContratacao);
 	}
 
-	// Ordem dos campos no DTO: o erro mostrado e o do primeiro campo da linha, como no ErroHandler.
 	private static final List<String> ORDEM_CAMPOS = Arrays.stream(ClienteDTO.class.getRecordComponents())
 		.map(c -> c.getName())
 		.toList();
@@ -68,10 +60,6 @@ public class UploadService {
 		this.etl = etl;
 	}
 
-	/**
-	 * recebidas = linhas da planilha, boas e ruins; as ruins ficaram no navegador e entram so na conta.
-	 * comAviso = linhas boas com algum aviso (o Pinia sabe quais).
-	 */
 	public UploadLoteDTO registrar(String arquivo, Integer recebidas, Integer comAviso, List<ClienteDTO> clientes) {
 		String nome = StringUtils.hasText(arquivo) ? StringUtils.getFilename(arquivo.trim()) : "planilha";
 		validarArquivo(nome, clientes);
@@ -81,7 +69,6 @@ public class UploadService {
 		int total = recebidas == null ? prontos.size() : Math.max(recebidas, prontos.size());
 		int avisos = comAviso == null ? 0 : Math.min(Math.max(comAviso, 0), prontos.size());
 
-		// Quem grava o lote (e a telemetria) e o Python.
 		Long loteId = etl.enviar(nome, total, total - prontos.size(), avisos, prontos);
 		return lotes.findById(loteId)
 			.map(UploadLoteDTO::de)
@@ -107,7 +94,6 @@ public class UploadService {
 		}
 	}
 
-	// Campo vazio em TODAS as linhas = a planilha nao tem a coluna.
 	private static void validarColunas(List<ClienteDTO> clientes) {
 		String ausentes = OBRIGATORIAS.entrySet()
 			.stream()

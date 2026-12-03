@@ -14,13 +14,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/**
- * O token vale 8 h, mas bloquear uma conta tem que tirar o acesso na hora: a cada pedido com token,
- * confere no banco se a conta continua ativa e aprovada. Se nao, responde 401 e o front encerra a
- * sessao.
- *
- * Nao e @Component: o Spring Boot registraria o filtro tambem fora da cadeia de seguranca.
- */
 public class ContaLiberadaFilter extends OncePerRequestFilter {
 
 	private final UsuarioRepository usuarios;

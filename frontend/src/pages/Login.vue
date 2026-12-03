@@ -7,8 +7,6 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
-// Vindo do cadastro: aviso de sucesso e e-mail preenchido. Lido uma vez só,
-// para o aviso não voltar numa próxima visita à tela.
 const contaCriada = auth.contaCriada
 auth.contaCriada = ''
 
@@ -29,8 +27,6 @@ onMounted(() => {
 const mostrarSenha = ref(false)
 const enviando = ref(false)
 
-// Só caminho interno: "//site.com" ou "https://..." no ?voltar= levaria a
-// pessoa para fora do sistema logo depois de digitar a senha.
 function destino() {
   const voltar = route.query.voltar
   return typeof voltar === 'string' && voltar.startsWith('/') && !voltar.startsWith('//')
@@ -41,7 +37,6 @@ function destino() {
 async function entrar() {
   mensagem.value = ''
   enviando.value = true
-  // trim só no e-mail. Senha vai como foi digitada — espaço pode fazer parte dela.
   mensagem.value = await auth.login(email.value.trim(), senha.value)
   enviando.value = false
   if (!mensagem.value) {
@@ -93,9 +88,6 @@ async function entrar() {
           entrar com seu e-mail e senha.
         </p>
 
-        <!-- Sem `required` nos campos: a regra de campo vazio mora na store, e
-             o navegador barrando antes dela esconderia a mensagem da API e
-             deixaria duas validações dizendo coisas diferentes. -->
         <form class="mt-8" @submit.prevent="entrar">
           <label class="block text-sm font-medium text-ink-900 dark:text-mist-100" for="email">E-mail</label>
           <input
@@ -126,10 +118,6 @@ async function entrar() {
               {{ mostrarSenha ? 'Ocultar' : 'Mostrar' }}
             </button>
           </div>
-
-          <!-- "Manter conectado" e "Esqueci minha senha" saíram: o login sempre
-               persiste e não há recuperação de senha; controle que não faz nada
-               engana quem clica. -->
 
           <p
             class="mt-6 rounded border border-warn-500 bg-warn-500/10 dark:bg-warn-500/15 px-4 py-3 text-sm text-ink-900 dark:text-mist-100"

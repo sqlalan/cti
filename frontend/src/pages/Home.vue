@@ -8,7 +8,6 @@ import MatrixRain from '../components/MatrixRain.vue'
 <template>
   <Header />
 
-  <!-- Hero sobre o matrix. -->
   <div class="relative overflow-hidden bg-brand-900">
     <MatrixRain class="pointer-events-none absolute inset-0" />
     <div class="pointer-events-none absolute inset-0 bg-brand-900/20"></div>

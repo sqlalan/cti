@@ -28,10 +28,6 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
-/**
- * Um servidor HTTP falso faz o papel da API do Python (POST /etl): guarda o que o Spring
- * enviou e, como o banco.py, cria o lote e devolve {"ok": true, "loteId": ...}.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @WithMockUser
@@ -39,10 +35,8 @@ class PythonEtlServiceTests {
 
 	private static final BlockingQueue<Pedido> PEDIDOS = new ArrayBlockingQueue<>(10);
 
-	// Status que o "Python" responde no proximo pedido.
 	private static volatile int resposta = 200;
 
-	// Repositorio que o "Python" usa para criar o lote (preenchido antes de cada teste).
 	private static volatile UploadLoteRepository banco;
 
 	private static final HttpServer PYTHON = iniciarPython();
@@ -129,7 +123,6 @@ class PythonEtlServiceTests {
 		assertThat(pedido).as("o Spring nao chamou o POST /etl").isNotNull();
 		assertThat(pedido.chave()).isEqualTo("segredo");
 
-		// Os campos do Pedido do api.py, com as linhas padronizadas pelo ClienteValidacaoService.
 		String json = pedido.corpo();
 		assertThat((String) JsonPath.read(json, "$.arquivoNome")).isEqualTo("dados.xlsx");
 		assertThat((Integer) JsonPath.read(json, "$.recebidas")).isEqualTo(38);

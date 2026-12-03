@@ -30,17 +30,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
-/**
- * Transforma os erros da API em JSON que a tela consegue mostrar, sem detalhe tecnico.
- *
- * Validacao (@Valid): {"mensagem":"Dados inválidos","campo":...,"erro":...} com o primeiro erro,
- * mais "campos" com todos. Regra do Service: {"mensagem":"Regra de validação não atendida","erro":...}.
- * Os demais: {"mensagem":...}.
- */
 @RestControllerAdvice
 public class ErroHandler {
 
-	// Um objeto no corpo (@Valid @RequestBody ClienteRequest).
 	@ExceptionHandler(MethodArgumentNotValidException.class)
 	public ResponseEntity<Map<String, Object>> tratarErroDto(MethodArgumentNotValidException e) {
 		List<ErroDeCampo> erros = new ArrayList<>();
@@ -50,7 +42,6 @@ public class ErroHandler {
 		return dadosInvalidos(erros);
 	}
 
-	// Uma lista no corpo (List<@Valid ClienteDTO>): o Spring avisa por esta outra excecao.
 	@ExceptionHandler(HandlerMethodValidationException.class)
 	public ResponseEntity<Map<String, Object>> tratarErroDaLista(HandlerMethodValidationException e) {
 		List<ErroDeCampo> erros = new ArrayList<>();
@@ -64,7 +55,6 @@ public class ErroHandler {
 		return dadosInvalidos(erros);
 	}
 
-	// Regra que o Service checa comparando as linhas (codigo repetido na planilha).
 	@ExceptionHandler(IllegalArgumentException.class)
 	public ResponseEntity<Map<String, Object>> tratarRegraNegocio(IllegalArgumentException e) {
 		Map<String, Object> corpo = new LinkedHashMap<>();
@@ -73,7 +63,6 @@ public class ErroHandler {
 		return ResponseEntity.badRequest().body(corpo);
 	}
 
-	// JSON quebrado, data fora de aaaa-mm-dd, texto onde era numero.
 	@ExceptionHandler(HttpMessageNotReadableException.class)
 	public ResponseEntity<Map<String, Object>> jsonInvalido(HttpMessageNotReadableException e) {
 		Map<String, Object> corpo = new LinkedHashMap<>();
@@ -82,7 +71,6 @@ public class ErroHandler {
 		return ResponseEntity.badRequest().body(corpo);
 	}
 
-	// Linha do lote recusada pelo UploadService: mesmo formato da validacao da lista, com a posicao.
 	@ExceptionHandler(LinhaInvalidaException.class)
 	public ResponseEntity<Map<String, Object>> linhaInvalida(LinhaInvalidaException ex) {
 		return dadosInvalidos(List.of(new ErroDeCampo(ex.getPosicao() - 1, ex.getCampo(), ex.getMessage())));
@@ -109,20 +97,16 @@ public class ErroHandler {
 		return resposta(HttpStatus.CONFLICT, ex.getMessage());
 	}
 
-	// Dois cadastros iguais ao mesmo tempo passam pela checagem do Service; a constraint unique
-	// do banco barra o segundo, e isso e conflito, nao erro do servidor.
 	@ExceptionHandler(DataIntegrityViolationException.class)
 	public ResponseEntity<Map<String, Object>> violacaoDeUnicidade(DataIntegrityViolationException ex) {
 		return resposta(HttpStatus.CONFLICT, "Já existe um cadastro com esses dados");
 	}
 
-	// Senha certa, conta pendente ou bloqueada: 403 com o motivo, para a tela explicar.
 	@ExceptionHandler(ContaNaoLiberadaException.class)
 	public ResponseEntity<Map<String, Object>> contaNaoLiberada(ContaNaoLiberadaException ex) {
 		return resposta(HttpStatus.FORBIDDEN, ex.getMessage());
 	}
 
-	// Senhas erradas demais seguidas: 429 ate o bloqueio vencer.
 	@ExceptionHandler(TentativasExcedidasException.class)
 	public ResponseEntity<Map<String, Object>> tentativasExcedidas(TentativasExcedidasException ex) {
 		return resposta(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
@@ -133,7 +117,6 @@ public class ErroHandler {
 		return resposta(HttpStatus.UNAUTHORIZED, ex.getMessage());
 	}
 
-	// O Python nao respondeu (503) ou falhou (502): a planilha continua na tela para enviar de novo.
 	@ExceptionHandler(ProcessamentoException.class)
 	public ResponseEntity<Map<String, Object>> processamento(ProcessamentoException ex) {
 		return resposta(ex.getStatus(), ex.getMessage());
@@ -144,10 +127,6 @@ public class ErroHandler {
 		return resposta(HttpStatus.NOT_FOUND, ex.getMessage());
 	}
 
-	/**
-	 * "campo" e "erro" = o primeiro problema; "posicao" = o item da lista (1 = o primeiro), quando o
-	 * corpo era uma lista; "campos" = todos, com o indice na frente no caso da lista ("[0].nomeCliente").
-	 */
 	private static ResponseEntity<Map<String, Object>> dadosInvalidos(List<ErroDeCampo> erros) {
 		Map<String, Object> corpo = new LinkedHashMap<>();
 		corpo.put("mensagem", "Dados inválidos");
@@ -165,7 +144,6 @@ public class ErroHandler {
 		return ResponseEntity.badRequest().body(corpo);
 	}
 
-	// O Spring entrega os erros em ordem qualquer; aqui eles seguem a ordem dos campos no DTO.
 	private static List<FieldError> ordenar(List<FieldError> erros, Object alvo) {
 		List<String> ordem = alvo == null ? List.of()
 				: Arrays.stream(alvo.getClass().getDeclaredFields()).map(Field::getName).toList();

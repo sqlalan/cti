@@ -65,7 +65,6 @@ class UsuarioControllerTests {
 
 	@Test
 	void semConsultorOProprioNomeEhOConsultor() throws Exception {
-		// Cadastro sem o campo consultor.
 		this.mockMvc
 			.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("""
 					{"nome":"Paula Reis","email":"paula@exemplo.com","senha":"Senha1234"}
@@ -102,7 +101,6 @@ class UsuarioControllerTests {
 
 	@Test
 	void senhaAcentuadaQuePassaDe72BytesDevolve400ENao500() throws Exception {
-		// 42 caracteres, mas 82 bytes: o BCrypt recusaria com erro.
 		String senha = "a1" + "á".repeat(40);
 		this.mockMvc
 			.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("""
@@ -140,7 +138,6 @@ class UsuarioControllerTests {
 	void senhaVaiParaOBancoComoBcryptPuro() throws Exception {
 		cadastrar("kiko@exemplo.com");
 		String hash = usuarioRepository.findByEmailIgnoreCase("kiko@exemplo.com").orElseThrow().getSenha();
-		// Conferido no DBeaver: comeca com $2a$10$ e tem 60 caracteres.
 		assertThat(hash).startsWith("$2a$10$").hasSize(60);
 	}
 
@@ -175,7 +172,6 @@ class UsuarioControllerTests {
 	void adminDefinidoNoBancoRecebeOPerfilNoTokenENoMe() throws Exception {
 		cadastrar("otto@exemplo.com");
 		Usuario otto = usuarioRepository.findByEmailIgnoreCase("otto@exemplo.com").orElseThrow();
-		// Promover pelo DBeaver: UPDATE usuario SET perfil = 'ADMIN' WHERE email = '...'
 		otto.setPerfil(Perfil.ADMIN);
 		otto.setStatus(StatusUsuario.APROVADO);
 		usuarioRepository.save(otto);
@@ -198,7 +194,6 @@ class UsuarioControllerTests {
 	@Test
 	void perfilDoTokenViraRoleNoSpringSecurity() {
 		Jwt token = Jwt.withTokenValue("x").header("alg", "HS256").subject("a@a.com").claim("perfil", "ADMIN").build();
-		// O Spring Security 7 acrescenta FACTOR_BEARER (como a pessoa entrou); aqui interessa so o perfil.
 		assertThat(jwtAuthenticationConverter.convert(token).getAuthorities())
 			.extracting(GrantedAuthority::getAuthority)
 			.filteredOn(autoridade -> autoridade.startsWith("ROLE_"))
@@ -314,7 +309,6 @@ class UsuarioControllerTests {
 		this.mockMvc.perform(get("/api/usuarios").header("Authorization", "Bearer nao.e.um-token"))
 			.andExpect(status().isUnauthorized());
 
-		// Assinado com outra chave: o cabecalho e o corpo sao validos, a assinatura nao.
 		String forjado = "eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJjdGktYXBpIiwic3ViIjoieEB4LmNvbSIsImV4cCI6NDEwMjQ0NDgwMH0."
 				+ "Zm9yamFkbw";
 		this.mockMvc.perform(get("/api/usuarios").header("Authorization", "Bearer " + forjado))
@@ -370,8 +364,6 @@ class UsuarioControllerTests {
 		this.mockMvc.perform(get("/api/usuarios/99999")).andExpect(status().isNotFound());
 	}
 
-	// ---------------------------------------------------------------- aprovacao de contas
-
 	@Test
 	void contaPendenteNaoEntraMasSenhaErradaContinuaGenerica() throws Exception {
 		cadastrar("pendente@exemplo.com");
@@ -381,7 +373,6 @@ class UsuarioControllerTests {
 					"""))
 			.andExpect(status().isForbidden())
 			.andExpect(jsonPath("$.mensagem").value("Sua conta aguarda a aprovação do administrador"));
-		// Senha errada nao revela que a conta existe.
 		this.mockMvc
 			.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("""
 					{"email":"pendente@exemplo.com","senha":"errada123"}
@@ -499,7 +490,6 @@ class UsuarioControllerTests {
 						"""))
 				.andExpect(status().isUnauthorized());
 		}
-		// Bloqueado: nem a senha certa entra ate o tempo vencer.
 		this.mockMvc
 			.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("""
 					{"email":"forca@exemplo.com","senha":"segredo123"}

@@ -11,13 +11,10 @@ const enviando = ref(false)
 const router = useRouter()
 const auth = useAuthStore()
 
-// Só o que o back-end não tem como checar (confirmação) ou que poupa uma ida ao
-// servidor. As regras de verdade (e-mail único, um usuário por consultor) são do Service.
 function problemaNoFormulario() {
   if (!form.nome.trim() || !form.email.trim() || !form.senha) {
     return 'Preencha todos os campos.'
   }
-  // Mesma regra do back-end (UsuarioRequest): 8 a 72 caracteres, com letras e números.
   if (!/^(?=.*[A-Za-z])(?=.*\d).{8,72}$/.test(form.senha)) {
     return 'A senha deve ter de 8 a 72 caracteres, com letras e números.'
   }
@@ -82,10 +79,7 @@ const classeRotulo = 'mt-5 block text-sm font-medium text-ink-900 dark:text-mist
           Cada consultor tem uma conta, ligada aos seus clientes na planilha.
         </p>
 
-        <!-- Sem `required`, como no Login: as mensagens vêm de um lugar só. -->
         <form class="mt-6" @submit.prevent="cadastrar">
-          <!-- Um campo só: cada consultor é um usuário, e o nome dele É o da
-               planilha. O servidor usa este nome para achar o consultor. -->
           <label class="block text-sm font-medium text-ink-900 dark:text-mist-100" for="nome">
             Seu nome (como aparece na planilha)
           </label>

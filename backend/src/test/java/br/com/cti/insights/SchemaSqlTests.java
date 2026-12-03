@@ -11,12 +11,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
-/**
- * Mantem database/schema.sql igual as entidades JPA. O Hibernate escreve o DDL no dialeto do
- * PostgreSQL (o banco de producao) sem executar nada.
- *
- * Mudou uma entidade? Regere com: ./mvnw test -Dtest=SchemaSqlTests -DatualizarSchema=true
- */
 @SpringBootTest(properties = { "spring.jpa.hibernate.ddl-auto=none",
 		"spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect",
 		"spring.jpa.properties.jakarta.persistence.schema-generation.scripts.action=create",
@@ -34,7 +28,6 @@ class SchemaSqlTests {
 			-- Para regerar: cd backend && ./mvnw test -Dtest=SchemaSqlTests -DatualizarSchema=true
 			""";
 
-	// O Hibernate acrescenta ao arquivo em vez de sobrescrever.
 	@BeforeAll
 	static void apagarGerado() throws IOException {
 		Files.deleteIfExists(GERADO);
@@ -42,7 +35,6 @@ class SchemaSqlTests {
 
 	@Test
 	void schemaSqlEstaIgualAsEntidades() throws IOException {
-		// O format_sql recua tudo em 4 espacos menos a primeira linha; tira o recuo para alinhar.
 		String ddl = Files.readString(GERADO, StandardCharsets.UTF_8)
 			.lines()
 			.map(linha -> linha.startsWith("    ") ? linha.substring(4) : linha)

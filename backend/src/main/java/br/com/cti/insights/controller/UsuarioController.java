@@ -16,9 +16,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Administracao de contas (so ADMIN). Cadastro, login e /me ficam em AuthController.
- */
 @RestController
 @RequestMapping("/api/usuarios")
 public class UsuarioController {
@@ -39,7 +36,6 @@ public class UsuarioController {
 		return service.buscar(id);
 	}
 
-	// Cadastro feito pelo administrador; o publico se cadastra em /api/auth/register.
 	@PostMapping
 	public ResponseEntity<UsuarioDTO> criar(@Valid @RequestBody UsuarioRequest request) {
 		UsuarioDTO criado = service.criar(request);

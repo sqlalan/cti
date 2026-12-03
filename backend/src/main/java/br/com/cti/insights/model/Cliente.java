@@ -18,14 +18,12 @@ public class Cliente {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	/** Codigo CTI do cliente. Nao e unico: cada lote grava os seus clientes. */
 	@Column(name = "codigo_cti", nullable = false, length = 60)
 	private String codigo;
 
 	@Column(nullable = false, length = 255)
 	private String nome;
 
-	// Segmento 1 -- N Cliente (tabela segmento, sem repetir)
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "segmento_id", nullable = false)
 	private Segmento segmento;
@@ -37,29 +35,24 @@ public class Cliente {
 	@Column(name = "faturamento_anual", nullable = false, precision = 15, scale = 2)
 	private BigDecimal faturamentoAnual;
 
-	// Cidade e UF sao opcionais na planilha.
 	@Column(length = 120)
 	private String cidade;
 
 	@Column(length = 2)
 	private String uf;
 
-	// Lote que gravou o cliente (banco.py); nulo no cadastro manual. Apagar o lote apaga o cliente.
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "lote_id")
 	@OnDelete(action = OnDeleteAction.CASCADE)
 	private UploadLote lote;
 
-	// Consultor 1 -- N Cliente
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "consultor_id", nullable = false)
 	private Consultor consultor;
 
-	// Cliente 1 -- N Contrato
 	@OneToMany(mappedBy = "cliente", cascade = CascadeType.ALL, orphanRemoval = true)
 	private List<Contrato> contratos = new ArrayList<>();
 
-	// Cliente 1 -- N Insight
 	@OneToMany(mappedBy = "cliente", cascade = CascadeType.ALL, orphanRemoval = true)
 	private List<Insight> insights = new ArrayList<>();
 
@@ -72,17 +65,10 @@ public class Cliente {
 		setConsultor(consultor);
 	}
 
-	/**
-	 * Classifica o porte do cliente pelo faturamento anual. Quem chama nao precisa conhecer os
-	 * limites de cada faixa.
-	 */
 	public FaixaFaturamento calcularFaixaFaturamento() {
 		return FaixaFaturamento.para(faturamentoAnual);
 	}
 
-	/**
-	 * Cria o contrato ja vinculado a este cliente, mantendo a lista de contratos coerente.
-	 */
 	public Contrato contratar(Servico servico, LocalDate dataInicio) {
 		Contrato contrato = new Contrato(this, servico, dataInicio);
 		contratos.add(contrato);
@@ -172,9 +158,6 @@ public class Cliente {
 		return consultor;
 	}
 
-	/**
-	 * Troca o consultor responsavel e atualiza a lista de clientes dos dois consultores.
-	 */
 	public void setConsultor(Consultor consultor) {
 		if (this.consultor != null) {
 			this.consultor.removerCliente(this);
@@ -187,7 +170,6 @@ public class Cliente {
 		return Collections.unmodifiableList(contratos);
 	}
 
-	// Copia para a lista existente: com orphanRemoval o Hibernate recusa trocar a lista por outra.
 	public void setContratos(List<Contrato> contratos) {
 		this.contratos.clear();
 		if (contratos != null) {

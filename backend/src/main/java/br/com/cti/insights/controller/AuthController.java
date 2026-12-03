@@ -16,9 +16,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Cadastro, login e "quem sou eu" (/api/auth). Administrar contas fica em /api/usuarios.
- */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -29,7 +26,6 @@ public class AuthController {
 		this.service = service;
 	}
 
-	// A conta nasce PENDENTE: so entra depois que o administrador aprovar.
 	@PostMapping("/register")
 	public ResponseEntity<UsuarioDTO> register(@Valid @RequestBody UsuarioRequest request) {
 		UsuarioDTO criado = service.criar(request);
@@ -41,7 +37,6 @@ public class AuthController {
 		return service.login(request);
 	}
 
-	// O e-mail vem do proprio token ("sub"), nunca da URL.
 	@GetMapping("/me")
 	public UsuarioDTO me(@AuthenticationPrincipal Jwt token) {
 		return service.logado(token.getSubject());

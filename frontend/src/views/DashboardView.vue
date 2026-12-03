@@ -1,79 +1,75 @@
 <script setup>
-// DashboardView.vue — gráficos com os dados que o Python calculou e o banco Azure guardou.
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue' // reactive: objeto reativo só desta tela
-import { dashboardService, mensagemDeErro } from '../services/api' // chamada ao backend (sem store: só esta tela usa)
-import { useUploadStore } from '../stores/uploadStore' // para abrir o lote recém-enviado
-import { explicarLote } from '../dados/lote' // situação do lote sem termos técnicos
-import BaseChart from '../components/BaseChart.vue' // desenha gráficos
-import KpiCard from '../components/KpiCard.vue' // cartão de número
-import StatusBadge from '../components/StatusBadge.vue' // etiqueta de status
-import TestesEstatisticos from '../components/TestesEstatisticos.vue' // Shapiro-Wilk e qui-quadrado
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { dashboardService, mensagemDeErro } from '../services/api'
+import { useUploadStore } from '../stores/uploadStore'
+import { explicarLote } from '../dados/lote'
+import BaseChart from '../components/BaseChart.vue'
+import KpiCard from '../components/KpiCard.vue'
+import StatusBadge from '../components/StatusBadge.vue'
+import TestesEstatisticos from '../components/TestesEstatisticos.vue'
 
-const moeda = (n) => (n == null ? '—' : Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })) // 1500 -> R$ 1.500,00
-const numero = (n) => (n == null ? '—' : Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 })) // 1234.5 -> 1.234,5
-const dataHora = (t) => (t ? new Date(t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—') // 28/10/2026 17:05
-const SITUACAO = { PROCESSANDO: 'Processando', PROCESSADO: 'Processado', ERRO: 'Erro' } // status do lote na caixa de escolha
+const moeda = (n) => (n == null ? '—' : Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))
+const numero = (n) => (n == null ? '—' : Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 }))
+const dataHora = (t) => (t ? new Date(t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—')
+const SITUACAO = { PROCESSANDO: 'Processando', PROCESSADO: 'Processado', ERRO: 'Erro' }
 
-const dash = reactive({ // dados só desta tela (por isso não precisa de Pinia)
-  lote: null, // o lote mostrado (status, totais)
-  estatisticas: null, // JSON do Python (null enquanto o ETL não terminou)
-  lotes: [], // os últimos lotes gravados no banco (para a caixa de escolha)
-  erro: '', // mensagem de erro
-  carregando: false, // true durante a busca
-  async carregar(loteId) { // GET /api/dashboard
-    this.carregando = true; this.erro = '' // começa
+const dash = reactive({
+  lote: null,
+  estatisticas: null,
+  lotes: [],
+  erro: '',
+  carregando: false,
+  async carregar(loteId) {
+    this.carregando = true; this.erro = ''
     try {
-      const resp = await dashboardService.obter(loteId) // pede ao Spring
-      this.lote = resp.lote; this.estatisticas = resp.estatisticas // guarda o lote e o JSON (ou null)
+      const resp = await dashboardService.obter(loteId)
+      this.lote = resp.lote; this.estatisticas = resp.estatisticas
     } catch (e) {
-      this.lote = null; this.estatisticas = null; this.erro = mensagemDeErro(e) // 404 = ainda não há lote processado
+      this.lote = null; this.estatisticas = null; this.erro = mensagemDeErro(e)
     } finally {
       this.carregando = false
     }
   },
-  async carregarLotes() { // GET /api/dashboard/lotes
-    try { this.lotes = await dashboardService.lotes() } catch { this.lotes = [] } // se falhar, a caixa fica vazia
+  async carregarLotes() {
+    try { this.lotes = await dashboardService.lotes() } catch { this.lotes = [] }
   },
 })
-const upload = useUploadStore() // acesso ao upload
-const escolhido = ref(upload.lote?.id ?? '') // lote escolhido na caixa ('' = o mais recente processado)
-const d = computed(() => dash.estatisticas) // atalho: d.value.resumo, d.value.porSegmento...
-let relogio = null // guarda o timer de atualização
+const upload = useUploadStore()
+const escolhido = ref(upload.lote?.id ?? '')
+const d = computed(() => dash.estatisticas)
+let relogio = null
 
-// Cada gráfico lê uma lista que o Python gravou no JSON e separa em "nomes" e "números".
-const seg = computed(() => d.value?.porSegmento ?? []) // clientes por segmento
-const niv = computed(() => d.value?.porNivel ?? []) // clientes por nível
-const con = computed(() => d.value?.porConsultor ?? []) // faturamento por consultor
-const ser = computed(() => d.value?.porServico ?? []) // serviços mais contratados
-const mes = computed(() => d.value?.porMes ?? []) // contratações por mês
-const top = computed(() => d.value?.topClientes ?? []) // os 5 maiores clientes
+const seg = computed(() => d.value?.porSegmento ?? [])
+const niv = computed(() => d.value?.porNivel ?? [])
+const con = computed(() => d.value?.porConsultor ?? [])
+const ser = computed(() => d.value?.porServico ?? [])
+const mes = computed(() => d.value?.porMes ?? [])
+const top = computed(() => d.value?.topClientes ?? [])
 
-// A interpretação dos testes já aparece no quadro deles; aqui fica só o resto, para não repetir a frase.
 const frasesTestes = computed(() => Object.values(d.value?.testes ?? {}).map((t) => t.interpretacao))
 const insights = computed(() => (d.value?.insights ?? []).filter((f) => !frasesTestes.value.includes(f)))
 
-// Nível é ordinal: A é o tom mais forte e C o mais fraco (as mesmas cores do tema em style.css).
 const CORES_NIVEL = { claro: ['#194675', '#3f77c4', '#7fb0e8'], escuro: ['#8fbdf0', '#4f8bd6', '#2a5c94'] }
 
-async function buscar() { // pede os dados ao Spring
-  await dash.carregar(escolhido.value || undefined) // sem escolha: o Spring devolve o último lote PROCESSADO
-  const esperando = dash.lote?.status === 'PROCESSANDO' // o Python ainda não terminou (ERRO não espera)
-  if (esperando && !relogio) relogio = setInterval(buscar, 5000) // pergunta de novo a cada 5 s
-  if (!esperando && relogio) { clearInterval(relogio); relogio = null } // terminou: para o timer
+async function buscar() {
+  await dash.carregar(escolhido.value || undefined)
+  const esperando = dash.lote?.status === 'PROCESSANDO'
+  if (esperando && !relogio) relogio = setInterval(buscar, 5000)
+  if (!esperando && relogio) { clearInterval(relogio); relogio = null }
 }
 
-async function trocarLote() { // a pessoa escolheu outro lote na caixa
-  if (relogio) { clearInterval(relogio); relogio = null } // para o timer antigo
-  await buscar() // busca o lote escolhido
+async function trocarLote() {
+  if (relogio) { clearInterval(relogio); relogio = null }
+  await buscar()
 }
 
-onMounted(async () => { await dash.carregarLotes(); await buscar() }) // ao abrir: lista os lotes e mostra o escolhido
-onBeforeUnmount(() => relogio && clearInterval(relogio)) // limpa o timer ao sair
+onMounted(async () => { await dash.carregarLotes(); await buscar() })
+onBeforeUnmount(() => relogio && clearInterval(relogio))
 </script>
 
 <template>
   <section>
-    <div class="mb-4 flex flex-wrap items-end justify-between gap-3"> <!-- título à esquerda, caixa de escolha à direita -->
+    <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div class="min-w-0">
         <h1 class="mb-1 text-2xl font-bold text-ink-900 dark:text-mist-100">Gráficos da carteira</h1>
         <p v-if="dash.lote" class="flex flex-wrap items-center gap-2 text-sm text-ink-600 dark:text-mist-300">
@@ -81,7 +77,7 @@ onBeforeUnmount(() => relogio && clearInterval(relogio)) // limpa o timer ao sai
           <StatusBadge :status="dash.lote.status" />
         </p>
       </div>
-      <label v-if="dash.lotes.length" class="flex w-full flex-col gap-1 text-sm text-ink-600 sm:w-72 dark:text-mist-300"> <!-- caixa de escolha do lote -->
+      <label v-if="dash.lotes.length" class="flex w-full flex-col gap-1 text-sm text-ink-600 sm:w-72 dark:text-mist-300">
         Planilha (lote)
         <select v-model="escolhido" class="w-full rounded border border-ink-200 bg-white px-3 py-2 text-ink-900 dark:border-night-700 dark:bg-night-900 dark:text-mist-100" @change="trocarLote">
           <option value="">Mais recente processado</option>
@@ -96,15 +92,15 @@ onBeforeUnmount(() => relogio && clearInterval(relogio)) // limpa o timer ao sai
     <p v-else-if="dash.lote && !d" class="rounded border border-brand-500/40 bg-brand-500/10 p-3 text-sm text-ink-900 dark:text-mist-100" role="status">A planilha está sendo processada. Esta tela atualiza sozinha.</p>
 
     <template v-if="d">
-      <div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5"> <!-- cartões de resumo: 5 lado a lado só com espaço para os valores em R$ -->
+      <div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         <KpiCard titulo="Clientes" :valor="String(d.resumo.totalClientes)" />
         <KpiCard titulo="Faturamento total" :valor="moeda(d.resumo.faturamentoTotal)" />
-        <KpiCard titulo="Média" :valor="moeda(d.resumo.media)" destaque /> <!-- média calculada pelo Python -->
+        <KpiCard titulo="Média" :valor="moeda(d.resumo.media)" destaque />
         <KpiCard titulo="Mediana" :valor="moeda(d.resumo.mediana)" />
         <KpiCard titulo="Desvio padrão" :valor="moeda(d.resumo.desvioPadrao)" />
       </div>
 
-      <div class="grid gap-4 lg:grid-cols-2"> <!-- 1 coluna no celular, 2 no computador -->
+      <div class="grid gap-4 lg:grid-cols-2">
         <div class="min-w-0 rounded border border-ink-200 bg-white p-4 shadow-cartao dark:border-night-700 dark:bg-night-900">
           <h2 class="mb-2 font-semibold text-ink-900 dark:text-mist-100">Clientes por segmento</h2>
           <BaseChart tipo="bar" titulo="Clientes" :rotulos="seg.map((x) => x.segmento)" :valores="seg.map((x) => x.clientes)" />
@@ -127,7 +123,7 @@ onBeforeUnmount(() => relogio && clearInterval(relogio)) // limpa o timer ao sai
         </div>
       </div>
 
-      <div v-if="top.length" class="mt-6 min-w-0 rounded border border-ink-200 bg-white p-4 shadow-cartao dark:border-night-700 dark:bg-night-900"> <!-- os 5 maiores clientes -->
+      <div v-if="top.length" class="mt-6 min-w-0 rounded border border-ink-200 bg-white p-4 shadow-cartao dark:border-night-700 dark:bg-night-900">
         <h2 class="mb-2 font-semibold text-ink-900 dark:text-mist-100">Maiores clientes</h2>
         <div class="overflow-x-auto">
           <table class="w-full min-w-[34rem] text-sm">
@@ -143,9 +139,9 @@ onBeforeUnmount(() => relogio && clearInterval(relogio)) // limpa o timer ao sai
         </div>
       </div>
 
-      <TestesEstatisticos v-if="d.testes" :testes="d.testes" /> <!-- lotes antigos não têm: o quadro só aparece quando há -->
+      <TestesEstatisticos v-if="d.testes" :testes="d.testes" />
 
-      <div v-if="insights.length" class="mt-6 rounded border border-brand-500/40 bg-brand-500/10 p-4"> <!-- frases geradas pelo Python -->
+      <div v-if="insights.length" class="mt-6 rounded border border-brand-500/40 bg-brand-500/10 p-4">
         <h2 class="mb-2 font-semibold text-ink-900 dark:text-mist-100">O que os dados mostram</h2>
         <ul class="list-disc space-y-1 pl-5 text-sm text-ink-900 dark:text-mist-100"><li v-for="i in insights" :key="i">{{ i }}</li></ul>
       </div>

@@ -47,12 +47,9 @@ public class SecurityConfig {
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, UsuarioRepository usuarios) throws Exception {
 		return http
-			// API stateless com token no header: CSRF nao se aplica.
 			.csrf(AbstractHttpConfigurer::disable)
 			.cors(Customizer.withDefaults())
 			.sessionManagement(sessao -> sessao.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-			// Abertos: health do deploy, cadastro (a conta nasce PENDENTE) e login. Cada pessoa ve a
-			// propria conta em /api/auth/me. Administrar contas e so para ADMIN.
 			.authorizeHttpRequests(requests -> requests.requestMatchers(HttpMethod.GET, "/api/health")
 				.permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login")
@@ -64,15 +61,10 @@ public class SecurityConfig {
 				.anyRequest()
 				.authenticated())
 			.oauth2ResourceServer(servidor -> servidor.jwt(Customizer.withDefaults()))
-			// Conta bloqueada perde o acesso na hora, mesmo com o token ainda na validade.
 			.addFilterAfter(new ContaLiberadaFilter(usuarios), BearerTokenAuthenticationFilter.class)
 			.build();
 	}
 
-	/**
-	 * Chave HMAC que assina os tokens. Sem JWT_SECRET gera uma aleatoria: seguro, mas todo mundo
-	 * precisa entrar de novo quando a API reinicia.
-	 */
 	@Bean
 	SecretKey chaveJwt(@Value("${cti.jwt.segredo:}") String segredo) {
 		byte[] bytes;
@@ -98,15 +90,10 @@ public class SecurityConfig {
 	@Bean
 	JwtDecoder jwtDecoder(SecretKey chaveJwt) {
 		NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(chaveJwt).macAlgorithm(MacAlgorithm.HS256).build();
-		// Alem da assinatura e da validade, so aceita token emitido por esta API.
 		decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(EMISSOR_TOKEN));
 		return decoder;
 	}
 
-	/**
-	 * O claim "perfil" do token vira ROLE_USER ou ROLE_ADMIN.
-	 * As rotas de administracao de contas exigem ROLE_ADMIN (regra no securityFilterChain).
-	 */
 	@Bean
 	JwtAuthenticationConverter jwtAuthenticationConverter() {
 		JwtGrantedAuthoritiesConverter perfis = new JwtGrantedAuthoritiesConverter();
@@ -117,7 +104,6 @@ public class SecurityConfig {
 		return conversor;
 	}
 
-	// Origens do Front-end (Vite local, Vercel...) separadas por virgula em CORS_ORIGIN.
 	@Bean
 	CorsConfigurationSource corsConfigurationSource(@Value("${cti.cors.origens}") List<String> origens) {
 		CorsConfiguration config = new CorsConfiguration();
@@ -129,10 +115,6 @@ public class SecurityConfig {
 		return source;
 	}
 
-	/**
-	 * Grava BCrypt puro ("$2a$10$...", 60 caracteres), o formato padrão do BCrypt. Hash antigo
-	 * com prefixo ("{bcrypt}$2a$10$...") continua entrando: quem se cadastrou antes nao perde a conta.
-	 */
 	@Bean
 	PasswordEncoder passwordEncoder() {
 		BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();

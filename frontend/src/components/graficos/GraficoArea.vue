@@ -7,12 +7,10 @@ import { compactar, formatarNumero, ticksBonitos } from './escala'
 const props = defineProps({
   pontos: { type: Array, required: true },
   altura: { type: Number, default: 240 },
-  // O ponto plotado sai de `campo`, e não de um nome fixo, para o mesmo
-  // gráfico servir a volume diário, contratações por mês ou faturamento.
   campo: { type: String, default: 'registros' },
   unidade: { type: String, default: 'registros' },
-  formato: { type: String, default: 'inteiro' }, // inteiro | moeda
-  formatoData: { type: String, default: 'curto' }, // curto (dd/mm) | mes (jan/25)
+  formato: { type: String, default: 'inteiro' },
+  formatoData: { type: String, default: 'curto' },
   descricao: { type: String, default: '' },
 })
 
@@ -23,9 +21,6 @@ const rotularValor = (valor) =>
     ? valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
     : formatarNumero(valor)
 
-// A margem inferior reserva a faixa dos rótulos de data dentro da própria
-// altura do desenho. Se o eixo ficasse fora dela, o cartão ganharia uma barra
-// de rolagem interna de poucos pixels.
 const MARGEM = { topo: 18, direita: 16, baixo: 26, esquerda: 62 }
 
 const raiz = ref(null)
@@ -59,8 +54,6 @@ const caminhoArea = computed(() => {
   return `${caminhoLinha.value} L${ultimoX.toFixed(1)} ${base} L${primeiroX.toFixed(1)} ${base} Z`
 })
 
-// Rotula uma data a cada N pontos para que os textos nunca se toquem — o passo
-// vem da largura disponível, não de um número fixo.
 const rotulosX = computed(() => {
   const cabem = Math.max(2, Math.floor(areaUtil.value.largura / 72))
   const passo = Math.max(1, Math.ceil(props.pontos.length / cabem))
@@ -70,9 +63,6 @@ const rotulosX = computed(() => {
     .map((ponto, i) => ({ ponto, i }))
     .filter(({ i }) => i % passo === 0 || i === ultimo)
 
-  // A data da ponta entra sempre; por isso o rótulo periódico logo antes dela
-  // precisa sair quando os dois ficariam colados — senão "09/09" e "10/09" se
-  // sobrepõem e viram um borrão ilegível.
   const ESPACO_MINIMO = 58
   return escolhidos.filter(({ i }) => i === ultimo || posX(ultimo) - posX(i) >= ESPACO_MINIMO)
 })
@@ -99,8 +89,6 @@ function mover(evento) {
   indiceAtivo.value = indicePorPonteiro(evento)
 }
 
-// O teclado percorre a mesma série e mostra exatamente a mesma leitura do
-// ponteiro, em vez de deixar o valor preso atrás do mouse.
 function teclar(evento) {
   const ultimo = props.pontos.length - 1
   const atual = indiceAtivo.value ?? ultimo
@@ -143,8 +131,6 @@ const posicaoDica = computed(() => {
       @blur="indiceAtivo = null"
       @keydown="teclar"
     >
-      <!-- Grade: fio de 1px sólido, um passo fora da superfície. Tracejado leria
-           como projeção ou limite, e aqui é só grade. -->
       <g class="stroke-ink-200 dark:stroke-night-700" stroke-width="1">
         <line
           v-for="corte in escala.cortes"
@@ -176,9 +162,6 @@ const posicaoDica = computed(() => {
         stroke-linejoin="round"
       />
 
-      <!-- Rótulo direto só na ponta da série. Um número em cada ponto viraria
-           ruído e ninguém leria; os demais valores ficam no eixo, na dica e na
-           tabela. Some enquanto a mira está ativa para não brigar com ela. -->
       <text
         class="fill-ink-900 stroke-white text-[11px] font-semibold tabular-nums dark:fill-mist-100 dark:stroke-night-900"
         v-if="indiceAtivo === null"
@@ -211,8 +194,6 @@ const posicaoDica = computed(() => {
           :y2="MARGEM.topo + areaUtil.altura"
           stroke-width="1"
         />
-        <!-- O anel na cor da superfície mantém o ponto legível onde ele cruza a
-             linha, sem desenhar contorno de dado por cima do dado. -->
         <circle
           class="fill-serie-600 stroke-white dark:fill-serie-400 dark:stroke-night-900"
           :cx="posX(indiceAtivo)"

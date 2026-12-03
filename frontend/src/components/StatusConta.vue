@@ -1,7 +1,6 @@
 <script setup>
 import { computed } from 'vue'
 
-// Situação da conta na tela de usuários, com a marca de administrador ao lado.
 const props = defineProps({
   status: { type: String, required: true },
   perfil: { type: String, default: 'USER' },

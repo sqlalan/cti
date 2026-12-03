@@ -1,13 +1,8 @@
 <script setup>
-// Barra de etapas do upload. Só desenha: quem decide a situação de cada etapa
-// é a página, a partir da store.
-// situacao: 'pendente' | 'andamento' | 'feito' | 'erro'
 defineProps({
   etapas: { type: Array, required: true },
 })
 
-// Mesmo critério das notificações: cada situação tem desenho próprio, e a cor
-// fica no ícone, nunca no texto.
 const ICONE = {
   pendente: 'text-ink-400 dark:text-mist-500',
   andamento: 'text-brand-800 dark:text-brand-300',

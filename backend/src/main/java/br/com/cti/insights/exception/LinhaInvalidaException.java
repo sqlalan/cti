@@ -1,8 +1,5 @@
 package br.com.cti.insights.exception;
 
-/**
- * Uma linha do lote nao passou nas regras do ClienteDTO. posicao = o item da lista (1 = o primeiro).
- */
 public class LinhaInvalidaException extends RuntimeException {
 
 	private final int posicao;

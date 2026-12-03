@@ -11,10 +11,6 @@ const planilha = useUploadStore()
 const arrastando = ref(false)
 const LIMITE_PREVIA = 15
 
-// A extensão é a checagem que vale: navegador e sistema operacional divergem no
-// tipo MIME de planilha (o mesmo .xls chega como application/vnd.ms-excel,
-// application/excel ou string vazia). O MIME entra só no accept, como dica ao
-// seletor de arquivos.
 const ACEITOS = [
   ...FORMATOS,
   'text/csv',
@@ -28,8 +24,6 @@ const ocultas = computed(() => Math.max(0, planilha.quantidadeValidas - LIMITE_P
 function selecionar(evento) {
   const [arquivo] = evento.target.files
   planilha.carregar(arquivo)
-  // Zera o input para que escolher o mesmo arquivo de novo volte a disparar o
-  // change — sem isto, trocar e reselecionar não faz nada.
   evento.target.value = ''
 }
 
@@ -48,8 +42,6 @@ const dinheiro = (valor) =>
 
 const dataCurta = (valor) => (valor instanceof Date ? valor.toLocaleDateString('pt-BR') : '—')
 
-// A prévia percorre o ESQUEMA em vez de listar coluna por coluna: acrescentar
-// um campo lá aparece aqui sem tocar no template.
 function celula(coluna, registro) {
   const valor = registro[coluna.chave]
   if (coluna.tratamento === 'moeda') return dinheiro(valor)
@@ -60,33 +52,14 @@ function celula(coluna, registro) {
 
 const alinhaDireita = (coluna) => coluna.tratamento === 'moeda'
 
-// Nível é faixa ordinal (A é o cliente maior), não status. Duas consequências:
-// a cor é uma rampa de um matiz só, e ela entra como marca ao lado do texto —
-// nunca no texto. Verde/âmbar/vermelho diria que cliente C é defeito, e um
-// passo claro da rampa não alcança contraste de leitura em letra pequena.
 const NIVEL_PONTO = {
   A: 'bg-nivel-a-600 dark:bg-nivel-a-400',
   B: 'bg-nivel-b-600 dark:bg-nivel-b-400',
   C: 'bg-nivel-c-600 dark:bg-nivel-c-400',
 }
 
-// Grade das duas faixas do resumo — os totais em cima e os recortes embaixo.
-// Mora num lugar só porque as colunas precisam cair uma sobre a outra, e isso
-// depende de a quantidade de colunas, o breakpoint E o espaço entre elas serem
-// idênticos: com 16px em cima e 40px embaixo, a diferença se repartia entre as
-// colunas e cada uma deslizava 6px a mais que a anterior. O breakpoint é xl
-// porque "R$ 72.360.000,00" em text-2xl não cabe em ¼ de uma tela lg.
 const COLUNAS_RESUMO = 'grid gap-x-10 sm:grid-cols-2 xl:grid-cols-4'
 
-// Os quatro recortes do resumo, na mesma forma: um template só desenha todos,
-// e eles não voltam a divergir de layout como o de nível chegou a divergir.
-//
-// Todos contam clientes, e a lista segue a ordem do número que ela mostra. O
-// resumo entrega segmento e consultor ordenados por FATURAMENTO — ordem certa
-// para o relatório, que desenha faturamento, mas aqui ao lado de uma contagem
-// ela fazia a coluna subir e descer (7, 4, 7, 3…) e parecer número solto.
-// Nível é a exceção: A, B, C é ordem de faixa, e reordenar por quantidade
-// apagaria justamente o que a rampa de cor mostra.
 const grupos = computed(() => {
   const resumo = planilha.resumo
   if (!resumo) return []
@@ -126,8 +99,6 @@ const grupos = computed(() => {
   ]
 })
 
-// Nem o envio nem o Python informam quanto falta. O relógio mostra que o
-// trabalho segue andando.
 const agora = ref(Date.now())
 let relogio = null
 const trabalhando = computed(() => planilha.estado === 'enviando' || planilha.etapaEtl === 'processando')
@@ -151,7 +122,6 @@ const tempo = (ms) => {
 
 const plural = (quantidade, singular, varias) => `${inteiro(quantidade)} ${quantidade === 1 ? singular : varias}`
 
-// Falha com dados na tela só pode ter vindo do envio (a de leitura limpa tudo).
 const falhouEnvio = computed(() => planilha.estado === 'falha' && planilha.temDados)
 
 const etapas = computed(() => {
@@ -176,7 +146,6 @@ const etapas = computed(() => {
     envio = { situacao: 'erro', detalhe: 'Não concluído — motivo abaixo' }
   }
 
-  // O envio só responde depois do processamento: enquanto envia, os dados já estão sendo processados.
   let python = { situacao: 'pendente', detalhe: '' }
   if (estado === 'enviando' || planilha.etapaEtl === 'processando') {
     python = { situacao: 'andamento', detalhe: `Calculando os indicadores… ${tempo(agora.value - planilha.inicioEnvio)}` }
@@ -201,8 +170,6 @@ const ocupado = computed(
     planilha.etapaEtl === 'processando',
 )
 
-// Com planilha grande o resultado nasce fora da tela; sem rolar até ele, a
-// pessoa não percebe que terminou.
 const resultado = ref(null)
 
 async function processar() {
@@ -252,10 +219,6 @@ async function processar() {
     <input class="sr-only" type="file" :accept="ACEITOS" @change="selecionar" />
   </label>
 
-  <!-- Estes blocos não são mais região viva: quem anuncia agora é a pilha de
-       notificações, e duas regiões dizendo a mesma frase fazem o leitor de
-       tela repetir tudo. Aqui eles seguem como estado visível na página —
-       o aviso passa, a situação continua. -->
   <p
     class="mt-4 rounded border border-ink-200 bg-white px-4 py-3 text-sm text-ink-600 dark:border-night-700 dark:bg-night-900 dark:text-mist-300"
     v-if="planilha.estado === 'lendo'"
@@ -341,16 +304,7 @@ async function processar() {
         </div>
       </dl>
 
-      <!-- Três coisas amarram cada número à sua lista, e não à vizinha:
-           a lista tem largura limitada, então o número fica perto do nome e
-           longe da próxima coluna; o fio sob o título termina onde a lista
-           termina, fechando o bloco; e o "clientes" em cima da coluna diz o
-           que o número conta. Antes, cada lista ocupava ¼ da tela e o número
-           ia para a borda — colado no nome da coluna seguinte. -->
       <div class="mt-6 gap-y-6" :class="COLUNAS_RESUMO">
-        <!-- 192px: o piso é o cabeçalho mais longo ("Serviços contratados" +
-             "clientes" medem 166px) — abaixo disso ele quebra de linha. Os 26px
-             de folga absorvem fonte que renderize maior em outro sistema. -->
         <div class="w-full max-w-48" v-for="grupo in grupos" :key="grupo.titulo">
           <div class="flex items-baseline justify-between gap-3 border-b border-ink-200 pb-1.5 dark:border-night-700">
             <h3 class="text-xs font-semibold text-ink-900 dark:text-mist-100">{{ grupo.titulo }}</h3>
@@ -398,10 +352,6 @@ async function processar() {
       </p>
     </section>
 
-    <!-- Pinia valida na tela, o servidor valida de novo e, no envio,
-         chama o Python, que grava o lote. O botão só libera quando o
-         servidor aprovou. Fica logo abaixo do resumo: com os avisos, os erros e
-         a prévia antes dele, era preciso rolar a página inteira para enviar. -->
     <EtapasEnvio class="mt-6" :etapas="etapas" />
 
     <div class="mt-4 flex flex-wrap items-center gap-3">
@@ -457,9 +407,6 @@ async function processar() {
       </button>
     </p>
 
-    <!-- Depois do envio: o Python já criou e processou o lote. O cartão mostra
-         "concluído" ou "falhou"; se o lote ainda estiver processando, a store
-         pergunta o status a cada 2 segundos. -->
     <section
       class="mt-4 rounded border p-5 focus:outline-none"
       :class="{
@@ -475,7 +422,6 @@ async function processar() {
       :aria-busy="planilha.etapaEtl === 'processando'"
     >
       <div class="flex items-center gap-4">
-        <!-- Processando: círculo girando -->
         <svg
           class="h-10 w-10 shrink-0 animate-spin text-brand-800 motion-reduce:animate-none dark:text-brand-300"
           v-if="planilha.etapaEtl === 'processando'"
@@ -488,7 +434,6 @@ async function processar() {
           <circle class="opacity-20" cx="12" cy="12" r="9" />
           <path d="M21 12a9 9 0 0 0-9-9" stroke-linecap="round" />
         </svg>
-        <!-- Concluído: check verde -->
         <svg
           class="h-10 w-10 shrink-0 text-ok-600 dark:text-ok-400"
           v-else-if="planilha.etapaEtl === 'concluido'"
@@ -503,7 +448,6 @@ async function processar() {
           <circle cx="12" cy="12" r="9" />
           <path d="m8.5 12 2.5 2.5 4.5-5" />
         </svg>
-        <!-- Falhou: X vermelho -->
         <svg
           class="h-10 w-10 shrink-0 text-erro-600 dark:text-erro-400"
           v-else
@@ -534,7 +478,6 @@ async function processar() {
         </div>
       </div>
 
-      <!-- Barra sem porcentagem: o Python não informa quanto falta. -->
       <template v-if="planilha.etapaEtl === 'processando'">
         <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-brand-500/15" aria-hidden="true">
           <div class="h-full w-2/5 rounded-full bg-brand-500 animate-progresso motion-reduce:w-full motion-reduce:animate-none" />
@@ -604,8 +547,6 @@ async function processar() {
       </RouterLink>
     </section>
 
-    <!-- Avisos não bloqueiam a linha: são coisas que passaram, mas que alguém
-         precisa olhar — segmento novo, serviço fora do catálogo. -->
     <section
       class="mt-4 min-w-0 rounded border border-warn-500 bg-warn-500/10 p-5 dark:bg-warn-500/15"
       v-if="planilha.resumo.avisos.length"
@@ -618,10 +559,6 @@ async function processar() {
         lista de valores conhecidos do sistema (avise o suporte se for um valor novo). A contagem
         por tipo está no <RouterLink class="underline" :to="{ name: 'relatorio' }">Relatório</RouterLink>.
       </p>
-      <!-- A lista cresceu quando a padronização passou a ser reportada: numa
-           planilha bagunçada são dezenas de linhas. Rolar dentro da própria
-           seção evita que ela empurre a prévia e a tabela de erros para fora
-           da tela. -->
       <ul class="mt-3 flex max-h-64 flex-col gap-1.5 overflow-auto">
         <li
           class="text-sm text-ink-900 dark:text-mist-100"
@@ -729,9 +666,6 @@ async function processar() {
       </p>
     </section>
 
-    <!-- Sem nenhuma linha válida a prévia acima não renderiza, e uma seção que
-         simplesmente some não diz à pessoa que ela sumiu — parece tela quebrada.
-         Este bloco ocupa o lugar dela e aponta para a tabela de erros. -->
     <section
       class="mt-4 min-w-0 rounded border border-ink-200 bg-white p-5 dark:border-night-700 dark:bg-night-900"
       v-else

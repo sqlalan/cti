@@ -6,11 +6,10 @@ const canvas = ref(null)
 const TAMANHO = 20
 const FPS = 24
 const INTERVALO = 1000 / FPS
-const OPACIDADE_RASTRO = 0.15 // quanto do quadro anterior sobra a cada passo
-const CHANCE_LIDER = 0.07 // fração dos caracteres desenhada no ciano de acento
+const OPACIDADE_RASTRO = 0.15
+const CHANCE_LIDER = 0.07
 const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()<>{}[]/\|'.split('')
 
-// Reservas usadas apenas se os tokens de --color-* não resolverem.
 const RESERVA = { fundo: '#11365b', cabeca: '#cfe2f7', lider: '#5fd8e8' }
 
 let ctx = null
@@ -26,7 +25,6 @@ function comAlfa(hex, alfa) {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alfa})`
 }
 
-// A paleta vive em style.css (@theme); aqui só lemos os tokens já resolvidos.
 function lerCores(el) {
   const estilo = getComputedStyle(el)
   const token = (nome, reserva) => estilo.getPropertyValue(nome).trim() || reserva

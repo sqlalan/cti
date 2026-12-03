@@ -2,10 +2,6 @@ package br.com.cti.insights.model;
 
 import jakarta.persistence.*;
 
-/**
- * Insight em texto produzido pelo script Python (insights.json). O tipo (SEGMENTO, SERVICO,
- * QUALIDADE...) e o texto vem do proprio script.
- */
 @Entity
 @DiscriminatorValue("ANALISE")
 public class InsightAnalise extends Insight {

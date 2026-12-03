@@ -17,11 +17,9 @@ public class Consultor {
 	@Column(nullable = false, unique = true, length = 120)
 	private String nome;
 
-	// Opcional: consultor criado pela planilha so tem nome; a matricula chega no cadastro do usuario.
 	@Column(unique = true, length = 20)
 	private String matricula;
 
-	// Consultor 1 -- N Cliente
 	@OneToMany(mappedBy = "consultor")
 	private List<Cliente> clientes = new ArrayList<>();
 
@@ -52,9 +50,6 @@ public class Consultor {
 		return matricula;
 	}
 
-	/**
-	 * Em branco vira nulo: a coluna e unica, e dois "" colidiriam.
-	 */
 	public void setMatricula(String matricula) {
 		this.matricula = matricula == null || matricula.isBlank() ? null : matricula.trim().toUpperCase(Locale.ROOT);
 	}
@@ -63,10 +58,6 @@ public class Consultor {
 		return Collections.unmodifiableList(clientes);
 	}
 
-	/**
-	 * Lado mappedBy: muda so a lista em memoria. No banco o vinculo e o consultor_id do cliente,
-	 * gravado por {@link Cliente#setConsultor(Consultor)}.
-	 */
 	public void setClientes(List<Cliente> clientes) {
 		this.clientes.clear();
 		if (clientes != null) {
