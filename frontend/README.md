@@ -1,9 +1,262 @@
-# CTI Insights — Front-end
+# Synthetix · Front-end
 
-Interface em Vue 3 + Vite para receber planilhas de clientes, tratar os dados no
-navegador e apresentar os indicadores da carteira.
+Aplicação web do CTI Insights, em **Vue 3**. É por ela que o usuário entra no sistema, envia a planilha de clientes, vê os erros antes de qualquer gravação e acompanha os indicadores da carteira.
 
-## Como rodar
+**No ar:** https://synthetix-cti.vercel.app (Vercel)
+
+## Tecnologias
+
+| Pacote | Versão | Uso |
+|---|---|---|
+| Vue | 3.5 | Interface, com Composition API e `<script setup>` |
+| Vite | 8 | Servidor de desenvolvimento e build |
+| Pinia | 4 | Estado global: sessão, planilha, contas pendentes e notificações |
+| Vue Router | 4.6 | Rotas e controle de acesso por login e perfil |
+| Axios | 1.20 | Comunicação com a API Java |
+| Tailwind CSS | 4.3 | Estilos, com os tokens de cor definidos em `style.css` |
+| Chart.js | 4.5 | Gráficos da tela **Gráficos** |
+| SheetJS (`xlsx`) | 0.20.3 | Leitura de `.xlsx`, `.xls` e `.csv` no navegador e exportação de relatórios |
+
+O SheetJS vem do CDN oficial (`https://cdn.sheetjs.com/xlsx-0.20.3/...`), não do registro do npm. O pacote no npm parou na versão 0.18.5, que tem falhas de segurança conhecidas e sem correção lá.
+
+## O que esta camada faz
+
+| Função | Onde |
+|---|---|
+| Cadastro e login. A conta nasce pendente e só entra depois que um administrador aprova | `pages/Cadastro.vue`, `pages/Login.vue`, `stores/authStore.js` |
+| Leitura do `.xlsx`, `.xls` ou `.csv` (até 25 MB) e validação de cada linha, com o motivo de cada erro | `pages/Upload.vue`, `stores/uploadStore.js`, `dados/esquemaPlanilha.js` |
+| Envio só das linhas válidas, primeiro para conferência (`POST /api/clientes/validar`) e depois para gravação (`POST /api/uploads/validadas`) | `stores/uploadStore.js` |
+| Gráficos e indicadores do lote: total de clientes, faturamento, média, mediana, desvio padrão, gráficos, maiores clientes, testes estatísticos e análises em texto | `views/DashboardView.vue` |
+| Relatórios: resultado da validação, histórico de lotes, comparação com o lote anterior, evolução e exportação em CSV, XLSX e PDF | `pages/Relatorio.vue`, `components/HistoricoProcessamentos.vue` |
+| Gestão de contas (só `ADMIN`): aprovar, bloquear, reativar e promover a administrador | `pages/Usuarios.vue` |
+
+### O front-end não acessa o banco
+
+O navegador não tem nenhuma credencial do banco e não conversa com ele. Tudo passa pela API Java, que confere o token, o perfil e os dados antes de responder. Quem grava a planilha no banco é o ETL Python, chamado pela API Java.
+
+### Por que validar no navegador, se o servidor valida de novo
+
+A validação no navegador existe para a **usabilidade**: o usuário vê na hora, sem esperar o servidor, a linha do Excel, a coluna e o motivo de cada erro, corrige a planilha e só envia quando estiver tudo certo. As linhas com erro nem saem do navegador.
+
+Ela **não substitui** a validação do servidor. Tudo o que roda no navegador pode ser alterado: alguém pode desligar o JavaScript, editar a store pelas ferramentas do navegador ou chamar a API direto, sem passar pela tela. Por isso a API Java confere todas as linhas de novo e recusa o pedido se encontrar qualquer problema. O front-end ajuda o usuário; quem garante os dados é o servidor.
+
+## Estrutura
+
+```
+frontend/
+├── index.html
+├── vite.config.js            plugins do Vue e do Tailwind
+├── vercel.json               manda todas as rotas para o index.html
+├── planilhas-exemplo/        planilha de teste (fora do build)
+└── src/
+    ├── main.js               cria o app, registra Pinia e Router e liga o Axios à sessão
+    ├── App.vue
+    ├── style.css             Tailwind e tokens de cor, sombra e animação
+    ├── router/
+    │   └── index.js          rotas e guarda de navegação
+    ├── services/
+    │   └── api.js            instância do Axios, interceptadores e funções de cada rota
+    ├── stores/
+    │   ├── authStore.js      sessão: token, usuário e perfil
+    │   ├── uploadStore.js    leitura, validação, envio e acompanhamento do lote
+    │   ├── adminStore.js     contador de contas pendentes no menu
+    │   └── notificacoes.js   avisos flutuantes de progresso, sucesso e erro
+    ├── dados/
+    │   ├── esquemaPlanilha.js  colunas, apelidos, dicionários e regras de validação
+    │   ├── exportar.js         exportação em CSV e XLSX
+    │   ├── lote.js             texto de cada status do lote
+    │   └── painel.js           formatação de datas
+    ├── composables/
+    │   └── useLargura.js     largura de um elemento, para os gráficos em SVG
+    ├── layouts/
+    │   └── AppLayout.vue     menu lateral das telas logadas
+    ├── pages/                Home, Login, Cadastro, Upload, Relatorio, Usuarios, NaoEncontrada
+    ├── views/
+    │   └── DashboardView.vue tela Gráficos
+    ├── components/           componentes reutilizáveis
+    │   └── graficos/         gráfico de área em SVG e cartão de gráfico
+    └── assets/               logotipos e imagens
+```
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    V["Telas<br/>pages/ e views/"] -->|"estado compartilhado"| S["Stores Pinia<br/>stores/"]
+    S --> A["Service<br/>services/api.js"]
+    V -->|"dados só da tela"| A
+    A -->|"HTTPS + JSON<br/>Authorization: Bearer token"| B["API Java<br/>Spring Boot"]
+    R["Vue Router<br/>router/index.js"] -.->|"logado e ehAdmin"| S
+    C["Componentes<br/>components/"] --> V
+    D["Regras<br/>dados/esquemaPlanilha.js"] --> S
+```
+
+- **Telas** (`pages/`, `views/`) montam a interface e reagem ao usuário. Não fazem requisição HTTP direto com o Axios.
+- **Stores** (`stores/`) guardam o estado que mais de uma tela usa. A planilha lida na tela Upload, por exemplo, aparece também em Relatórios sem ser lida de novo.
+- **Service** (`services/api.js`) é o único ponto que conhece o Axios, o endereço da API e o token.
+- **Regras** (`dados/`) são funções JavaScript puras, sem Vue, que dá para testar isoladas.
+
+Telas com dados que só elas usam (Gráficos, Usuários e o histórico de lotes) chamam o service direto, sem passar por uma store.
+
+### Princípios
+
+| Princípio | Como aparece no código |
+|---|---|
+| Separação de responsabilidades | A tela não sabe o endereço da API, a store não sabe desenhar e as regras da planilha não dependem do Vue |
+| Componentização | `BaseChart` desenha todos os gráficos do dashboard; `KpiCard`, `StatusBadge`, `StatusConta` e `EtapasEnvio` se repetem entre telas |
+| Estado centralizado | A sessão e a planilha ficam no Pinia; o token fica também no `localStorage`, para a sessão sobreviver ao recarregar a página |
+| Configuração em um só lugar | Para incluir uma coluna nova na planilha, basta editar o `ESQUEMA` em `esquemaPlanilha.js`: a validação, a prévia e a exportação percorrem essa lista |
+
+## Mapa dos arquivos por domínio
+
+### Sessão e contas
+
+| Arquivo | O que faz |
+|---|---|
+| `stores/authStore.js` | `login()`, `cadastrar()`, `entrar()` e `logout()`. Getters `logado` (token presente e não vencido), `ehAdmin` e `nomeExibicao` |
+| `pages/Login.vue` | Formulário de login; avisa quando a sessão expirou ou a conta foi suspensa |
+| `pages/Cadastro.vue` | Cria a conta com nome (o mesmo da coluna consultor da planilha), e-mail, matrícula e senha |
+| `pages/Usuarios.vue` | Lista as contas, filtra por status e aprova, bloqueia, reativa ou promove a `ADMIN` |
+| `stores/adminStore.js` | Conta as contas pendentes para o selo do menu |
+| `components/StatusConta.vue` | Etiqueta colorida do status da conta |
+
+### Planilha
+
+| Arquivo | O que faz |
+|---|---|
+| `pages/Upload.vue` | Área de arrastar e soltar, prévia dos dados tratados, linhas com erro e botão de envio |
+| `stores/uploadStore.js` | `carregar()` lê o arquivo, `validarNoServidor()` faz a conferência, `enviar()` grava e `acompanharLote()` consulta o lote a cada 2 segundos até o Python terminar (limite de 5 minutos) |
+| `dados/esquemaPlanilha.js` | `ESQUEMA` (colunas e apelidos), dicionários de segmento e serviço, `tratarLinhas()` e `resumir()` |
+| `components/EtapasEnvio.vue` | Etapas do envio: leitura, conferência no servidor, envio e processamento |
+
+### Gráficos e relatórios
+
+| Arquivo | O que faz |
+|---|---|
+| `views/DashboardView.vue` | Indicadores, cinco gráficos, maiores clientes, testes estatísticos e análises. Troca de lote pela caixa "Planilha (lote)" e atualiza sozinha a cada 5 segundos enquanto o lote está `PROCESSANDO` |
+| `components/BaseChart.vue` | Gráfico de barra, barra horizontal, linha ou rosca com Chart.js; acompanha o tema claro e escuro |
+| `components/KpiCard.vue` | Cartão com um indicador em destaque |
+| `components/TestesEstatisticos.vue` | Resultado do Shapiro-Wilk e do qui-quadrado calculados pelo Python |
+| `pages/Relatorio.vue` | Resultado da validação da planilha carregada e o histórico de lotes |
+| `components/HistoricoProcessamentos.vue` | Lotes enviados, comparação com o lote anterior, evolução entre lotes e exportação CSV, XLSX e PDF (impressão do navegador) |
+| `components/graficos/GraficoArea.vue` | Gráfico de área em SVG próprio, usado na evolução entre lotes |
+| `dados/exportar.js` | Gera CSV e XLSX; protege células que começam com `=`, `+`, `-` ou `@` contra injeção de fórmula |
+
+### Estrutura visual
+
+| Arquivo | O que faz |
+|---|---|
+| `layouts/AppLayout.vue` | Menu lateral das telas logadas; no celular vira um botão de abrir e fechar |
+| `components/Notificacoes.vue` + `stores/notificacoes.js` | Avisos flutuantes; os de erro ficam até o usuário fechar |
+| `components/Header.vue`, `Footer.vue`, `Card3D.vue`, `MatrixRain.vue` | Página inicial |
+| `components/StatusBadge.vue` | Etiqueta do status do lote: `PROCESSANDO`, `PROCESSADO` ou `ERRO` |
+
+## Pinia
+
+| Store | Estilo | Estado principal | Getters | Ações |
+|---|---|---|---|---|
+| `authStore` | Options (`state`, `getters`, `actions`) | `token`, `expiraEm`, `usuario`, `email`, `perfil`, `consultor` | `logado`, `ehAdmin`, `nomeExibicao` | `login`, `cadastrar`, `entrar`, `logout` |
+| `uploadStore` | Setup (`ref` e `computed`) | `dadosBrutos`, `dadosValidos`, `dadosInvalidos`, `avisos`, `estado`, `validacaoServidor`, `lote` | `quantidadeValidas`, `quantidadeInvalidas`, `resumo`, `podeValidar`, `podeEnviar`, `etapaEtl` | `carregar`, `validarNoServidor`, `enviar`, `limpar` |
+| `adminStore` | Setup | `pendentes` | | `atualizarPendentes` |
+| `notificacoes` | Setup | `lista` | | `notificar`, `atualizar`, `remover`, `pausar`, `retomar` |
+
+O botão de envio só é liberado quando `podeEnviar` é verdadeiro, ou seja, depois que o servidor aprovou as linhas em `POST /api/clientes/validar`.
+
+## Axios (`services/api.js`)
+
+| Peça | O que faz |
+|---|---|
+| `baseURL` | Vem de `VITE_API_URL`. Aceita o endereço com ou sem `/api` no final e acrescenta quando falta |
+| Interceptador de requisição | Põe `Authorization: Bearer <token>` em toda chamada |
+| Interceptador de resposta | Se a API responder `401` a uma chamada que levava token, encerra a sessão e volta para o login |
+| `mensagemDeErro(erro)` | Transforma a resposta de erro da API (`{ mensagem, erro, campos }`) em uma frase para a tela |
+| `uploadService` | `enviarValidadas()` e `listar()` |
+| `adminService` | `listar(status)`, `alterarStatus()` e `alterarPerfil()` |
+| `dashboardService` | `obter(loteId)` e `lotes()` |
+
+Para não criar importação circular entre `api.js` e a store, o `main.js` entrega ao Axios as funções que leem o token e encerram a sessão, por meio de `configurarSessao()`.
+
+## Rotas (`router/index.js`)
+
+| Rota | Tela | Acesso |
+|---|---|---|
+| `/` | `Home` | Público |
+| `/login` | `Login` | Só sem login (logado vai para `/upload`) |
+| `/cadastro` | `Cadastro` | Só sem login |
+| `/dashboard` | `DashboardView` (menu **Gráficos**) | Logado |
+| `/upload` | `Upload` | Logado |
+| `/relatorio` | `Relatorio` | Logado |
+| `/usuarios` | `Usuarios` | Logado com perfil `ADMIN` (os demais vão para `/dashboard`) |
+| qualquer outra | `NaoEncontrada` | Público |
+
+As telas logadas ficam dentro do `AppLayout` e são carregadas sob demanda com `import()`. A guarda (`router.beforeEach`) só controla a navegação; quem protege os dados é a API, que exige o token em cada pedido.
+
+## Validação da planilha
+
+A primeira aba é lida; as demais são ignoradas e informadas na tela. O cabeçalho é reconhecido por apelidos, sem diferenciar acento, maiúsculas e pontuação: `codigo_cliente`, `Código Cliente` e `CODIGO CLIENTE` são a mesma coluna. Colunas fora do esquema são listadas como ignoradas.
+
+| Coluna | Obrigatória | Regra no navegador |
+|---|---|---|
+| `codigo_cliente` | Sim | Fica em maiúsculas; código repetido na planilha é erro |
+| `nome_cliente` | Sim | Nome próprio, mantendo "de", "da", "do" em minúsculas |
+| `consultor` | Sim | Nome próprio: `ANA SOUZA` vira `Ana Souza` |
+| `segmento` | Sim | Dicionário de sinônimos: `IND.`, `Industria` e `fabrica` viram `Indústria`. Fora do dicionário passa com aviso |
+| `nivel_cliente` | Sim | Fica em maiúsculas; fora de A, B ou C é erro |
+| `faturamento_anual` | Sim | Aceita `1850000`, `1.850.000,50` e `R$ 1.850.000,50`; negativo ou não numérico é erro |
+| `servicos_contratados` | Sim | Separa por `;`, `,` ou `/`, padroniza pelo dicionário e tira repetidos. Serviço fora do dicionário passa com aviso |
+| `data_contratacao` | Sim | `dd/mm/aaaa` ou data do Excel; data que não existe, como `31/02/2025`, é erro |
+| `cidade` | Não | Nome próprio |
+| `uf` | Não | Uma das 27 siglas do Brasil |
+
+Os problemas são agrupados por tipo:
+
+| Erros (a linha fica de fora) | Avisos (a linha segue) |
+|---|---|
+| Campos obrigatórios vazios | Espaços extras removidos |
+| Registros duplicados | Textos padronizados |
+| Dados fora do padrão | Valores fora do dicionário |
+| Problemas na estrutura do arquivo (planilha vazia ou sem coluna obrigatória) | |
+
+### Planilha de exemplo
+
+[`planilhas-exemplo/dados.xlsx`](planilhas-exemplo/) fica fora de `src/` e de `public/`, então não entra no build. Ela tem 6 abas, e só a primeira (`upload_clientes`) é lida. Resultado esperado: **39 linhas lidas, 31 válidas e 8 com erro**.
+
+| Erro | Linhas |
+|---|---|
+| Nível fora de A, B ou C | 2 (`F`), 38, 39 e 40 (`E`) |
+| Campo obrigatório vazio | 32 (faturamento), 33 (serviços) e 34 (consultor) |
+| Código repetido | 37 (`CTI035`, que já apareceu na linha 36) |
+
+A planilha [`sample-data/dados.xlsx`](../sample-data/), na raiz, é a usada no teste de ponta a ponta: 36 linhas lidas, 32 válidas e 4 com erro.
+
+### Leitura das células
+
+A leitura usa `sheet_to_json(..., { header: 1, raw: true })`, e as duas opções importam:
+
+- `header: 1` devolve uma matriz de linhas, em vez de objetos com os nomes do cabeçalho como chave. Assim, uma coluna chamada `__proto__` nunca vira chave de objeto.
+- `raw: true` faz número chegar como número e data como `Date`. Com `raw: false`, o SheetJS formataria a célula no padrão americano (`"R$ 1,850,000.00"`, `"1/15/25"`) e a conversão falharia em todas as linhas. O CSV, que não tem tipo, continua chegando como texto e passa pelas mesmas regras.
+
+## Interface
+
+| Recurso | Como funciona |
+|---|---|
+| Tema claro e escuro | Segue o sistema operacional (`prefers-color-scheme`); os gráficos trocam de cor junto |
+| Responsividade | Abaixo de 1024 px o menu lateral vira botão; tabelas largas ganham rolagem horizontal |
+| Feedback | Cada operação abre uma notificação de progresso que vira sucesso, aviso ou erro com o motivo |
+| Estados vazios | Sem planilha processada, a tela Gráficos explica a situação e leva para **Enviar planilha** |
+| Cores | Definidas uma vez em `style.css` (`@theme`): `brand` para ações e destaques, `ok`, `alerta` e `erro` para os status, `ink` e `night` para texto e fundo nos dois temas |
+
+## Configuração
+
+Crie `frontend/.env` com o endereço da API Java:
+
+```
+VITE_API_URL=http://localhost:8080
+```
+
+Sem o arquivo, o padrão é `http://localhost:8080`. O `/api` é acrescentado quando falta. Variáveis `VITE_` entram no código no momento do build: ao trocar o endereço, reinicie o `npm run dev` ou gere o build de novo. Na Vercel, a variável fica no painel do projeto, com o endereço da API no Azure.
+
+## Execução
 
 ```bash
 cd frontend
@@ -11,171 +264,14 @@ npm install
 npm run dev
 ```
 
-O servidor sobe em `http://localhost:5173`. O `package.json` fica em `frontend/`,
-não na raiz do repositório — rodar `npm run dev` na raiz falha com `ENOENT`.
-
 | Comando | O que faz |
-| --- | --- |
-| `npm run dev` | Servidor de desenvolvimento com recarga |
+|---|---|
+| `npm run dev` | Servidor de desenvolvimento em http://localhost:5173, com recarga automática |
 | `npm run build` | Build de produção em `dist/` |
-| `npm run preview` | Serve o `dist/` para conferência |
+| `npm run preview` | Serve o `dist/` para conferir o build |
 
-## Telas
+O `package.json` fica em `frontend/`, não na raiz: rodar `npm run dev` na raiz falha com `ENOENT`. A API Java precisa estar no ar para login, envio e gráficos.
 
-| Rota | Tela | O que faz |
-| --- | --- | --- |
-| `/` | Home | Página institucional |
-| `/login` | Login | Entra com e-mail e senha conferidos na API; guarda o token (JWT) |
-| `/cadastro` | Cadastro | O consultor cria a própria conta e já entra |
-| `/upload` | Upload | Prévia e validação no navegador; depois (1) as linhas aprovadas vão em JSON para `POST /api/clientes/validar` e (2) no envio, para `POST /api/uploads/validadas`, que grava o lote e chama o Python (**exige login**) |
-| `/relatorio` | Relatórios | Validação da planilha carregada e histórico dos lotes enviados, com comparação, evolução e exportação CSV, XLSX e PDF (**exige login**) |
-| `/dashboard` | Dashboard (`views/DashboardView.vue`) | Cartões e 5 gráficos (Chart.js, `components/BaseChart.vue`) com o JSON que o Python gravou, lido de `GET /api/dashboard`; atualiza sozinho a cada 5 s enquanto o Python processa (**exige login**) |
+## Deploy
 
-O endereço da API vem de `VITE_API_URL` (padrão `http://localhost:8080`; o `/api` é acrescentado quando falta).
-
-## Fluxo do upload
-
-1. A pessoa escolhe um `.xlsx`, `.xls` ou `.csv` (até 25 MB).
-2. O arquivo é lido com **SheetJS** e vira uma matriz de linhas.
-3. Cada linha passa pelo tratamento e vira um objeto JavaScript padronizado.
-4. Linha com problema vai para a lista de erros; as demais seguem.
-5. Tudo fica no store do **Pinia**, que a tela de Relatórios lê sem recarregar.
-
-### Colunas esperadas
-
-`codigo_cliente` · `nome_cliente` · `consultor` · `segmento` · `nivel_cliente` ·
-`faturamento_anual` · `servicos_contratados` · `data_contratacao` · `cidade` · `uf`
-
-O cabeçalho é reconhecido por apelidos (sem acento, sem caixa, sem pontuação),
-então `codigo_cliente`, `Código Cliente` e `CODIGO CLIENTE` casam com a mesma
-coluna. Coluna fora do esquema é lida e reportada, não descartada em silêncio.
-
-### O que o tratamento padroniza
-
-| Campo | Regra |
-| --- | --- |
-| Todos os textos | Remove espaço sobrando, inclusive o espaço não separável que vem de cópia da web |
-| `segmento` | Dicionário de sinônimos → forma canônica. `IND.`, `Industria` e `INDÚSTRIA` viram **Indústria** |
-| `consultor`, `cidade` | Nome próprio. `ANA SOUZA` vira **Ana Souza** |
-| `nivel_cliente` | Caixa-alta; fora de A/B/C a linha é rejeitada |
-| `faturamento_anual` | Aceita `R$ 1.850.000,00` e `1850000.00` → número |
-| `servicos_contratados` | Separa por `;` e canoniza cada item |
-| `data_contratacao` | `dd/mm/aaaa` → `Date`, rejeitando data inexistente como `31/02` |
-| `uf` | Caixa-alta, validada contra as 27 siglas |
-| `codigo_cliente` | Caixa-alta; código repetido é rejeitado |
-
-Segmento ou serviço fora do dicionário **não bloqueia** a linha: entra como aviso,
-para alguém decidir se vira cadastro novo.
-
-## Onde mexer
-
-| Arquivo | Para quê |
-| --- | --- |
-| `src/dados/esquemaPlanilha.js` | Colunas, apelidos, dicionários e regras de tratamento |
-| `src/stores/uploadStore.js` | Leitura do arquivo, estado e envio para a API |
-| `src/pages/Upload.vue` | Tela de envio e prévia |
-| `src/pages/Relatorio.vue` | Relatórios e exportação |
-| `src/style.css` | Tokens de cor, sombra e animação (Tailwind v4 `@theme`) |
-| `src/pages/Dashboard.vue` | Gráficos, insights e testes da última planilha (dados da API) |
-| `src/services/api.js` | Axios, token e mensagens de erro da API |
-
-Coluna nova é editar só o `ESQUEMA` em `esquemaPlanilha.js`: a prévia, a
-exportação e as tabelas percorrem essa lista.
-
-## Integração com o back-end
-
-```
-Planilha → Vue Upload (Pinia valida) → Axios → Spring Boot (valida e grava o lote) → POST /etl → Python → PostgreSQL
-                                                                                                  ↓
-                                         Dashboard (Chart.js) ← GET /api/dashboard ← Spring Boot lê
-```
-
-O Vue **não acessa o PostgreSQL diretamente**: quem grava no banco é o Spring Boot.
-
-- **`src/services/api.js`**: instância do Axios. Põe o token em cada pedido e, se a API
-  responder 401 com token, encerra a sessão e volta ao login. Também traduz o erro
-  `ProblemDetail` da API na frase mostrada na tela (`mensagemDeErro`).
-- **`validarNoServidor()` em `src/stores/uploadStore.js`**: etapa 1. Manda as linhas que o
-  Pinia aprovou, em JSON (`ClienteDTO`), para `POST /api/clientes/validar`. O servidor valida de
-  novo e padroniza; se recusar, a tela diz a linha da planilha e o motivo.
-- **`enviar()` em `src/stores/uploadStore.js`**: etapa 2, liberada só depois da 1. Manda as linhas
-  aprovadas para `POST /api/uploads/validadas` (`uploadService` em `api.js`). O servidor valida de novo,
-  grava o lote e o Python processa em segundo plano; o lote devolvido fica em `lote` na store, e o
-  Dashboard acompanha por ele.
-- **`src/stores/authStore.js`**: login, cadastro e o token (JWT) no `localStorage`.
-  A senha nunca é guardada.
-- **`src/router/index.js`**: Upload, Dashboard e Relatório exigem login.
-
-Variável de ambiente: `VITE_API_URL` (padrão `http://localhost:8080`, com ou sem `/api`). Na Vercel,
-defina-a no painel e publique de novo, porque ela entra no código no momento do build.
-
-## Aviso de segurança da dependência `xlsx`
-
-`npm audit` acusa duas falhas de severidade alta no `xlsx` (prototype pollution e
-ReDoS) com **"No fix available"**. Não é bug do npm: o SheetJS parou de publicar
-no registro, e a última versão lá é a `0.18.5`, de março de 2022. As correções só
-saem pelo CDN próprio deles.
-
-Mitigação já aplicada no código: a planilha é lida com `header: 1`, o que devolve
-matriz de linhas em vez de deixar a biblioteca montar objetos com os nomes do
-cabeçalho como chave. Uma coluna chamada `__proto__` nunca vira chave de objeto
-nosso.
-
-Para eliminar o aviso, instale a versão corrigida na origem:
-
-```bash
-npm uninstall xlsx
-npm install https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
-```
-
-O custo é que a dependência passa a vir de URL, não do registro — confira se o
-pipeline de build alcança `cdn.sheetjs.com`.
-
-## Pilha
-
-Vue 3.5 · Vite 8 · Vue Router 4 · Pinia · Tailwind CSS 4 · SheetJS
-
-Sem biblioteca de gráficos: os gráficos em `src/components/graficos/` são SVG e
-HTML próprios, desenhados sobre os tokens do tema. As cores de dado foram
-conferidas com validador de paleta (banda de luminosidade, piso de croma,
-separação sob daltonismo e contraste) — não ajuste no olho.
-
-## Planilha de exemplo
-
-`planilhas-exemplo/dados.xlsx` é uma planilha modelo para testes.
-A pasta fica fora de `src/` e de `public/`, então nada dali entra no build.
-
-O arquivo tem 6 abas; a aplicação lê **só a primeira** (`upload_clientes`) e
-reporta as demais como ignoradas. São 39 linhas, das quais 31 passam e **8
-reprovam** por 4 motivos distintos:
-
-| Verificação | Onde |
-| --- | --- |
-| Campos obrigatórios vazios (3) | `F32` faturamento, `G33` serviços, `C34` consultor |
-| Dados fora do padrão (4) | nível `F` na linha 2 e `E` nas linhas 38–40 |
-| Registros duplicados (1) | `CTI035` repetido nas linhas 36 e 37 |
-
-Passam com aviso outras 34 padronizações: 23 grafias de segmento que o
-dicionário reduz a 6, consultores em caixa-alta e o código `Cti004`.
-
-Duas armadilhas de leitura deste arquivo:
-
-- As **células vazias são ausentes**, não string vazia — `ws['F32']` é
-  `undefined`, e não `{ v: '' }`. Por isso o tratamento não pode confiar em
-  comparar com `''`: quem decide é a flag `obrigatoria` do `ESQUEMA`, sobre o
-  valor já normalizado.
-- A aba `LEIA-ME` do arquivo promete "espaços extras" que **não existem**.
-  Varredura célula a célula: nenhuma tem espaço nas pontas, dobrado ou nbsp.
-  O contador "Espaços extras removidos" marcar 0 é o resultado correto. Ela
-  também não menciona os níveis inválidos, que são o defeito mais visível.
-
-### Cuidado ao ler células com o SheetJS
-
-A leitura usa `sheet_to_json(..., { raw: true })`, e isso **não é detalhe**.
-
-Com `raw: false` o SheetJS renderiza a célula pelo formato numérico e devolve
-`"R$ 1,850,000.00"` e `"1/15/25"` — separador de milhar e ordem de data
-americanos, independente do locale da máquina. O tratamento tentaria converter
-esse texto de volta e falharia em **todas** as linhas. Com `raw: true`, número
-chega como número e data como `Date`; só o CSV, que não carrega tipo, continua
-vindo como texto.
+Na Vercel, com **Root Directory** `frontend`, comando de build `npm run build` e saída `dist`. O `vercel.json` manda todas as rotas para o `index.html`, então abrir ou recarregar `/dashboard` direto não dá 404. No back-end, o endereço da Vercel precisa estar em `CORS_ORIGINS`.
