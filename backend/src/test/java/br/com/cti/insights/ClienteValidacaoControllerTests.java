@@ -54,9 +54,16 @@ class ClienteValidacaoControllerTests {
 			.andExpect(jsonPath("$.erro").value("O nome do cliente é obrigatório"))
 			.andExpect(jsonPath("$.posicao").value(1))
 			.andExpect(jsonPath("$.campos['[0].nivelCliente']").value("O nível deve ser A, B ou C"))
-			.andExpect(jsonPath("$.campos['[0].faturamentoAnual']").value("O faturamento anual deve ser maior que zero"))
+			.andExpect(jsonPath("$.campos['[0].faturamentoAnual']").value("O faturamento anual não pode ser negativo"))
 			.andExpect(jsonPath("$.campos['[0].servicosContratados']").value("Os serviços contratados são obrigatórios"))
 			.andExpect(jsonPath("$.campos['[0].uf']").value("A UF deve possuir duas letras"));
+	}
+
+	@Test
+	void faturamentoZeradoEhAceito() throws Exception {
+		validar("[" + VALIDO.replace("\"faturamentoAnual\":1850000", "\"faturamentoAnual\":0") + "]")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[0].faturamentoAnual").value(0.0));
 	}
 
 	@Test

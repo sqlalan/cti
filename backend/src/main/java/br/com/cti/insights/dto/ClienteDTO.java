@@ -3,7 +3,7 @@ package br.com.cti.insights.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
@@ -25,7 +25,7 @@ public record ClienteDTO(
 		@Pattern(regexp = "^[ABCabc]$", message = "O nível deve ser A, B ou C") String nivelCliente,
 
 		@NotNull(message = "O faturamento anual é obrigatório")
-		@Positive(message = "O faturamento anual deve ser maior que zero") Double faturamentoAnual,
+		@PositiveOrZero(message = "O faturamento anual não pode ser negativo") Double faturamentoAnual,
 
 		@NotBlank(message = "Os serviços contratados são obrigatórios") String servicosContratados,
 

@@ -14,7 +14,7 @@ API do CTI Insights, em **Java 21 com Spring Boot**. Fica entre o front-end e o 
 | Spring Security (`spring-boot-starter-security`) | Autenticação, autorização por perfil, CORS e BCrypt |
 | OAuth2 Resource Server (`spring-boot-starter-security-oauth2-resource-server`) | Emite e confere o token JWT (HS256) com a biblioteca Nimbus JOSE + JWT |
 | Spring Data JPA / Hibernate (`spring-boot-starter-data-jpa`) | Entidades, repositórios e criação das tabelas |
-| Bean Validation (`spring-boot-starter-validation`) | Validação declarativa dos DTOs: `@NotBlank`, `@Email`, `@Pattern`, `@Positive`... |
+| Bean Validation (`spring-boot-starter-validation`) | Validação declarativa dos DTOs: `@NotBlank`, `@Email`, `@Pattern`, `@PositiveOrZero`... |
 | Driver JDBC do PostgreSQL (`org.postgresql:postgresql`) | Conexão com o banco |
 | `java.net.http.HttpClient` (JDK) | Chamada HTTP ao ETL Python |
 | H2 (só nos testes) | Banco em memória para rodar os testes sem PostgreSQL |
@@ -202,7 +202,7 @@ O Java espera o Python terminar (até 5 minutos). Se o Python estiver fora do ar
 | `consultor` | Obrigatório, até 120 caracteres | "O consultor é obrigatório" |
 | `segmento` | Obrigatório, até 100 caracteres | "O segmento é obrigatório" |
 | `nivelCliente` | Obrigatório, A, B ou C | "O nível deve ser A, B ou C" |
-| `faturamentoAnual` | Obrigatório, maior que zero | "O faturamento anual deve ser maior que zero" |
+| `faturamentoAnual` | Obrigatório, zero ou mais | "O faturamento anual não pode ser negativo" |
 | `servicosContratados` | Obrigatório | "Os serviços contratados são obrigatórios" |
 | `dataContratacao` | Obrigatória, `aaaa-mm-dd` | "A data de contratação é obrigatória" |
 | `cidade` | Até 100 caracteres | "A cidade deve ter no máximo 100 caracteres" |
